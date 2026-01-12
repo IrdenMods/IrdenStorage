@@ -162,6 +162,26 @@
                 "wrapWidth" : 178,
                 "value": "12"
               },
+              "btn_item_description" : {
+                "type": "button",
+                "base": "/interface/storage_interface/buttons/eye_button/eye.png:base",
+                "hover": "/interface/storage_interface/buttons/eye_button/eye.png:hover",
+                "pressed": "/interface/storage_interface/buttons/eye_button/eye.png:hover",
+                "callback": "showItemDescription",
+                "pressedOffset": [
+                  0,
+                  0
+                ],
+                "position": [
+                  180,
+                  4
+                ],
+                "zlevel": 2,
+                "data": {
+                  "defaultTooltip": "^Gray;Описание предмета",
+                  "description" : "No description available."
+                }
+              },
               "lbl_item_value": {
                 "type": "label",
                 "position": [
@@ -221,7 +241,8 @@
   },
   "scriptWidgetCallbacks": [
     "selectCategory",
-    "getWarehouse"
+    "getWarehouse",
+    "showItemDescription"
   ],
   "scripts": [
     "/interface/storage_interface/main.lua"

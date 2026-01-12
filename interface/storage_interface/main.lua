@@ -34,11 +34,14 @@ end
 function populateItemsInCategory(warehouseId, categoryName)
     widget.setVisible("sa_warehouse_items", true)
     widget.clearListItems("sa_warehouse_items.list_items")
+    widget.registerMemberCallback("sa_warehouse_items.list_items", "showItemDescription", showItemDescription)
+
     for _, item in pairs(self.warehouses[warehouseId][categoryName].items) do
         local listItem = widget.addListItem("sa_warehouse_items.list_items")
         widget.setText("sa_warehouse_items.list_items." .. listItem .. ".lbl_item_amount", item:getItemAmount())
         widget.setData("sa_warehouse_items.list_items." .. listItem .. ".lbl_item_amount", { defaultTooltip = tostring(item:getItemAmount())})
         widget.setText("sa_warehouse_items.list_items." .. listItem .. ".lbl_item_name", item:getItemName())
+        widget.setData("sa_warehouse_items.list_items." .. listItem .. ".btn_item_description", { description = item:getItemDescription(), name = item:getItemName()})
         local cost = item:getItemCost()
         if cost == nil then
             cost = "N/A"
@@ -48,6 +51,15 @@ function populateItemsInCategory(warehouseId, categoryName)
             widget.setText("sa_warehouse_items.list_items." .. listItem .. ".lbl_item_value", cost)
             widget.setData("sa_warehouse_items.list_items." .. listItem .. ".lbl_item_value", {defaultTooltip = cost})
         end
+end
+
+function showItemDescription(_, widgetData)
+    local description = widgetData.description
+    local name = widgetData.name
+    local scriptPane = root.assetJson("/interface/storage_interface/modal/description/config.json")
+    scriptPane.gui.lbl_name.value = name
+    scriptPane.gui.sa_description.children.lbl_description.value = description
+    player.interact("ScriptPane", scriptPane)
 end
 
 
