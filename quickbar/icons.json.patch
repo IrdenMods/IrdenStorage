@@ -1,0 +1,12 @@
+[
+  {
+    "op": "add",
+    "path": "/items/irden_storage",
+    "value": {
+      "label": "Storage Unit",
+      "weight" : -999,
+      "action": ["pane","/interface/storage_interface/config.json"],
+      "icon": "/interface/storage_interface/icon.png"
+    }
+  }
+]

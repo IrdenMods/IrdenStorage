@@ -1,0 +1,229 @@
+{
+  "gui": {
+    "background": {
+      "zlevel": 0,
+      "type": "background",
+      "fileBody": "/interface/storage_interface/body/body.png",
+      "fileHeader": "/interface/storage_interface/body/header.png",
+      "fileFooter": "/interface/storage_interface/body/footer.png"
+    },
+    "windowtitle": {
+      "icon": {
+        "file": "/interface/storage_interface/icon.png",
+        "position": [
+          0,
+          0
+        ],
+        "type": "image",
+        "zlevel": -1
+      },
+      "position": [
+        -5,
+        252
+      ],
+      "title": "^White;Storage Unit",
+      "subtitle": "^Gray;By D.",
+      "type": "title"
+    },
+    "close": {
+      "type": "button",
+      "base": "/interface/x.png",
+      "hover": "/interface/xhover.png",
+      "pressed": "/interface/xpress.png",
+      "pressedOffset": [
+        0,
+        0
+      ],
+      "position": [
+        385,
+        215
+      ],
+      "zlevel": 1
+    },
+    "sa_warehouses": {
+      "type": "scrollArea",
+      "visible": false,
+      "rect": [
+        4,
+        14,
+        78,
+        204
+      ],
+      "zlevel": 1,
+      "children": {
+      }
+    },
+    "sa_warehouse_categories": {
+      "type": "scrollArea",
+      "visible": false,
+      "rect": [
+        83,
+        12,
+        158,
+        204
+      ],
+      "zlevel": 1,
+      "children": {
+      }
+    },
+    // --- Items Frame header icons ---
+    "lbl_amount": {
+      "type": "label",
+      "position": [
+        167,
+        190
+      ],
+      "zlevel": 1,
+      "fontSize": 16,
+      "value": "^Gray;#",
+      "data": {
+        "defaultTooltip": "^Gray;Количество"
+      }
+    },
+    "lbl_item": {
+      "type": "label",
+      "position": [
+        200,
+        191
+      ],
+      "zlevel": 1,
+      "fontSize": 16,
+      "value": "^Gray;Предмет"
+    },
+    "img_money_icon": {
+      "type": "image",
+      "file": "/interface/storage_interface/icons/money_icon.png",
+      "scale": 2,
+      "position": [
+        366,
+        193
+      ],
+      "zlevel": 1,
+      "data": {
+        "defaultTooltip": "^Gray;Стоимость"
+      }
+    },
+    // -- Items Frame ---
+    "sa_warehouse_items": {
+      "type": "scrollArea",
+      "rect": [
+        163,
+        12,
+        396,
+        190
+      ],
+      "zlevel": 1,
+      "visible": false,
+      "children": {
+        "list_items": {
+          "type": "list",
+          "callback": "null",
+          "columns": 1,
+          "fillDown": true,
+          "scissoring": true,
+          "schema": {
+            "spacing": [
+              0,
+              0
+            ],
+            "memberSize": [
+              220,
+              20
+            ],
+            "listTemplate": {
+              "background_frame": {
+                "type": "image",
+                "file": "/interface/storage_interface/list/list_frame.png",
+                "position": [
+                  3,
+                  0
+                ],
+                "zlevel": 1
+              },
+              "lbl_item_amount": {
+                "type": "label",
+                "position": [
+                  7,
+                  4
+                ],
+                "zlevel": 2,
+                "fontSize": 8,
+                "value": "14",
+                "charLimit" : 4
+              },
+              "lbl_item_name": {
+                "type": "label",
+                "position": [
+                  23,
+                  4
+                ],
+                "zlevel": 2,
+                "fontSize": 8,
+                "wrapWidth" : 178,
+                "value": "12"
+              },
+              "lbl_item_value": {
+                "type": "label",
+                "position": [
+                  209,
+                  4
+                ],
+                "zlevel": 2,
+                "fontSize": 8,
+                "charLimit" : 4,
+                "hAnchor" : "mid",
+                "value": "123",
+                "data": {
+                  "defaultTooltip": "^Gray;Стоимость"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    //    --- Overlay elements ---
+    "overlay_lock": {
+      "type": "image",
+      "file": "/assetmissing.png",
+      "visible": false,
+      "centered": true,
+      "position": [
+        0,
+        0
+      ],
+      "zlevel": 1000
+    },
+    "overloay_loading": {
+      "type": "image",
+      "visible": false,
+      "centered": true,
+      "file": "/interface/storage_interface/locker/loading.png",
+      "position": [
+        0,
+        0
+      ],
+      "zlevel": 1001
+    },
+    "overlay_canvas": {
+      // Для перехвата нажатий мыши
+      "type": "canvas",
+      "visible": false,
+      "rect": [
+        0,
+        0,
+        600,
+        600
+      ],
+      "zlevel": 999,
+      "captureMouseEvents": true
+    }
+  },
+  "scriptWidgetCallbacks": [
+    "selectCategory",
+    "getWarehouse"
+  ],
+  "scripts": [
+    "/interface/storage_interface/main.lua"
+  ]
+}

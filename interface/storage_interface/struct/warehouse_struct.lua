@@ -1,0 +1,57 @@
+---@class WarehouseItem
+WarehouseItem = {}
+WarehouseItem.__index = WarehouseItem
+
+-- example
+--{"storage_name":"ЛС Ди","item_icon":"💞","item_amount":1,"item_description":"Лечебное зелье восстанавливающее 9 хп и дающее эффект [Регенерация]","category_name":"Зелья","item_cost":null,"item_id":92,"item_name":"Зелье H9+R"}
+
+---@return WarehouseItem
+function WarehouseItem.new(data)
+    local instance = setmetatable({}, WarehouseItem)
+    instance.storage_name = data.storage_name
+    instance.item_icon = data.item_icon
+    instance.item_amount = data.item_amount
+    instance.item_description = data.item_description
+    instance.category_name = data.category_name
+    instance.item_cost = data.item_cost
+    instance.item_id = data.item_id
+    instance.item_name = data.item_name
+    return instance
+end
+
+function WarehouseItem:merge(data)
+    if data.storage_name ~= nil then self.storage_name = data.storage_name end
+    if data.item_icon ~= nil then self.item_icon = data.item_icon end
+    if data.item_amount ~= nil then self.item_amount = data.item_amount end
+    if data.item_description ~= nil then self.item_description = data.item_description end
+    if data.category_name ~= nil then self.category_name = data.category_name end
+    if data.item_cost ~= nil then self.item_cost = data.item_cost end
+    if data.item_id ~= nil then self.item_id = data.item_id end
+    if data.item_name ~= nil then self.item_name = data.item_name end
+end
+
+
+function WarehouseItem:getStorageName()
+    return self.storage_name
+end
+function WarehouseItem:getItemIcon()
+    return self.item_icon
+end
+function WarehouseItem:getItemAmount()
+    return self.item_amount
+end
+function WarehouseItem:getItemDescription()
+    return self.item_description
+end
+function WarehouseItem:getCategoryName()
+    return self.category_name
+end
+function WarehouseItem:getItemCost()
+    return self.item_cost
+end
+function WarehouseItem:getItemId()
+    return self.item_id
+end
+function WarehouseItem:getItemName()
+    return self.item_name
+end
