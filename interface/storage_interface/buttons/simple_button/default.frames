@@ -1,6 +1,9 @@
 {
   "frameGrid" : {
-    "size" : [60, 16],
+    "size": [
+      60,
+      15
+    ],
     "dimensions" : [4, 1],
 
     "names" : [

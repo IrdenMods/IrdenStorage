@@ -1,5 +1,5 @@
 {
-  "gui" : {
+  "gui": {
     "panefeature": {
       "type": "panefeature",
       "anchor": "bottomRight",
@@ -16,7 +16,7 @@
       "fileHeader": "/interface/storage_interface/modal/description/header.png",
       "fileFooter": "/interface/storage_interface/modal/description/footer.png"
     },
-    "lbl_name" : {
+    "lbl_name": {
       "type": "label",
       "position": [
         113,
@@ -24,10 +24,10 @@
       ],
       "zlevel": 1,
       "fontSize": 16,
-      "hAnchor" : "mid",
+      "hAnchor": "mid",
       "value": "No name available."
     },
-    "sa_description" : {
+    "sa_description": {
       "type": "scrollArea",
       "visible": true,
       "rect": [
@@ -38,7 +38,7 @@
       ],
       "zlevel": 1,
       "children": {
-        "lbl_description" : {
+        "lbl_description": {
           "type": "label",
           "rect": [
             0,
@@ -53,7 +53,7 @@
         }
       }
     },
-    "close" : {
+    "close": {
       "type": "button",
       "base": "/interface/x.png",
       "hover": "/interface/xhover.png",

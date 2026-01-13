@@ -1,0 +1,18 @@
+{
+  "frameGrid": {
+    "size": [
+      14,
+      9
+    ],
+    "dimensions": [
+      2,
+      1
+    ],
+    "names": [
+      [
+        "base",
+        "hover"
+      ]
+    ]
+  }
+}

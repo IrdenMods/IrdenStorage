@@ -1,0 +1,176 @@
+{
+  "gui": {
+    "panefeature": {
+      "type": "panefeature",
+      "anchor": "bottomRight",
+      "position": [
+        0,
+        0
+      ],
+      "positionLocked": false
+    },
+    "background": {
+      "zlevel": 0,
+      "type": "background",
+      "fileBody": "/interface/storage_interface/modal/transfer_request/body.png",
+      "fileHeader": "/interface/storage_interface/modal/transfer_request/header.png",
+      "fileFooter": "/interface/storage_interface/modal/transfer_request/footer.png"
+    },
+    //    --- First tab ---
+
+
+    "lbl_name": {
+      "type": "label",
+      "position": [
+        113,
+        179
+      ],
+      "zlevel": 1,
+      "fontSize": 16,
+      "hAnchor": "mid",
+      "value": "Запросить обновление"
+    },
+    // --- Second tab (exchange) ---
+    "btn_left_warehouse": {
+      "type": "button",
+      "position": [
+        15,
+        157
+      ],
+      "zlevel": 1,
+      "base": "/interface/storage_interface/buttons/simple_button_long/button.png:base",
+      "hover": "/interface/storage_interface/buttons/simple_button_long/button.png:hover",
+      "pressed": "/interface/storage_interface/buttons/simple_button_long/button.png:selected",
+      "pressedOffset": [
+        0,
+        0
+      ],
+      "callback": "selectWarehouse",
+      "data": {
+        "warehouse": "left"
+      }
+    },
+    "btn_arrow": {
+      "type": "button",
+      "position": [
+        105,
+        160
+      ],
+      "zlevel": 1,
+      "base": "/interface/storage_interface/buttons/arrow/button.png:base",
+      "hover": "/interface/storage_interface/buttons/arrow/button.png:hover",
+      "pressed": "/interface/storage_interface/buttons/arrow/button.png:hover",
+      "pressedOffset": [
+        0,
+        -1
+      ],
+      "callback": "null"
+    },
+    "btn_right_warehouse": {
+      "type": "button",
+      "position": [
+        129,
+        157
+      ],
+      "zlevel": 1,
+      "base": "/interface/storage_interface/buttons/simple_button_long/button.png:base",
+      "hover": "/interface/storage_interface/buttons/simple_button_long/button.png:hover",
+      "pressed": "/interface/storage_interface/buttons/simple_button_long/button.png:selected",
+      "pressedOffset": [
+        0,
+        0
+      ],
+      "callback": "selectWarehouse",
+      "data": {
+        "warehouse": "right"
+      }
+    },
+    // Third tab (items)
+
+    "sa_description": {
+      "type": "scrollArea",
+      "visible": true,
+      "rect": [
+        3,
+        37,
+        222,
+        148
+      ],
+      "zlevel": 1,
+      "children": {
+        "lbl_description": {
+          "type": "label",
+          "rect": [
+            0,
+            0,
+            219,
+            161
+          ],
+          "zlevel": 1,
+          "fontSize": 8,
+          "wrapWidth": 220,
+          "value": "No description available."
+        }
+      }
+    },
+    "close": {
+      "type": "button",
+      "base": "/interface/x.png",
+      "hover": "/interface/xhover.png",
+      "pressed": "/interface/xpress.png",
+      "pressedOffset": [
+        0,
+        0
+      ],
+      "position": [
+        212,
+        196
+      ],
+      "zlevel": 1
+    },
+    "strimg_comment_background": {
+      "type": "imageStretch",
+      "rect": [
+        5,
+        18,
+        221,
+        33
+      ],
+      "zlevel": 1,
+      "direction": "horizontal",
+      "stretchSet": {
+        "type": "stretch",
+        "begin": "/interface/storage_interface/stretch/frame/begin.png",
+        "inner": "/interface/storage_interface/stretch/frame/inner.png",
+        "end": "/interface/storage_interface/stretch/frame/end.png"
+      }
+    },
+    "tbx_comment": {
+      "type": "textbox",
+      "callback": "null",
+      "rect": [
+        8,
+        21,
+        221,
+        33
+      ],
+      "zlevel": 1,
+      "fontSize": 8,
+      "maxChars": 64,
+      "textAlign": "left",
+      "hint": "Комментарий...",
+      "maxWidth": 210
+    }
+  },
+  "scripts": [
+    "/interface/storage_interface/modal/transfer_request/main.lua",
+    "/interface/storage_interface/combobox/combobox.class.lua"
+  ],
+  "scriptWidgetCallbacks": [
+    "selectWarehouse",
+    //Combobox specific callbacks
+    "comboboxSelect",
+    "comboboxClick",
+    "comboboxFilter"
+  ]
+}
