@@ -30,6 +30,19 @@ function WarehouseItem:merge(data)
     if data.item_name ~= nil then self.item_name = data.item_name end
 end
 
+function WarehouseItem.generateRandomItem()
+    local randomId = math.random(1, 1000)
+    return WarehouseItem.new({
+        storage_name = "Склад " .. tostring(math.random(1, 10)),
+        item_icon = "📦",
+        item_amount = math.random(1, 50),
+        item_description = "Описание предмета #" .. tostring(randomId),
+        category_name = "Категория " .. tostring(math.random(1, 5)),
+        item_cost = math.random(10, 1000),
+        item_id = randomId,
+        item_name = "Предмет #" .. tostring(randomId)
+    })
+end
 
 function WarehouseItem:getStorageName()
     return self.storage_name

@@ -64,7 +64,10 @@
         0,
         -1
       ],
-      "callback": "null"
+      "callback": "switchWarehouse",
+      "data": {
+        "defaultTooltip": "Поменять местами склады"
+      }
     },
     "btn_right_warehouse": {
       "type": "button",
@@ -87,7 +90,7 @@
     },
     // Third tab (items)
 
-    "sa_description": {
+    "sa_items_to_transfer": {
       "type": "scrollArea",
       "visible": true,
       "rect": [
@@ -98,18 +101,90 @@
       ],
       "zlevel": 1,
       "children": {
-        "lbl_description": {
-          "type": "label",
-          "rect": [
-            0,
-            0,
-            219,
-            161
-          ],
-          "zlevel": 1,
-          "fontSize": 8,
-          "wrapWidth": 220,
-          "value": "No description available."
+        "list_items": {
+          "type": "list",
+          "callback": "null",
+          "columns": 1,
+          "fillDown": true,
+          "scissoring": true,
+          "schema": {
+            "spacing": [
+              0,
+              0
+            ],
+            "memberSize": [
+              220,
+              20
+            ],
+            "listTemplate": {
+              "background_frame": {
+                "type": "image",
+                "file": "/interface/storage_interface/list/list_frame.png",
+                "position": [
+                  3,
+                  0
+                ],
+                "zlevel": 1
+              },
+              "lbl_item_amount": {
+                "type": "label",
+                "position": [
+                  7,
+                  4
+                ],
+                "zlevel": 2,
+                "fontSize": 8,
+                "value": "14",
+                "charLimit": 4
+              },
+              "lbl_item_name": {
+                "type": "label",
+                "position": [
+                  23,
+                  4
+                ],
+                "zlevel": 2,
+                "fontSize": 8,
+                "wrapWidth": 178,
+                "value": "12"
+              },
+              "btn_item_description": {
+                "type": "button",
+                "base": "/interface/storage_interface/buttons/eye_button/eye.png:base",
+                "hover": "/interface/storage_interface/buttons/eye_button/eye.png:hover",
+                "pressed": "/interface/storage_interface/buttons/eye_button/eye.png:hover",
+                "callback": "showItemDescription",
+                "pressedOffset": [
+                  0,
+                  0
+                ],
+                "position": [
+                  180,
+                  4
+                ],
+                "zlevel": 2,
+                "data": {
+                  "defaultTooltip": "^Gray;Описание предмета",
+                  "description": "No description available."
+                }
+              },
+              "lbl_item_value": {
+                "type": "label",
+                "position": [
+                  209,
+                  4
+                ],
+                "zlevel": 2,
+                "fontSize": 8,
+                "charLimit": 4,
+                "hAnchor": "mid",
+                "value": "123",
+                "data": {
+                  "defaultTooltip": "^Gray;Стоимость"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -164,10 +239,12 @@
   },
   "scripts": [
     "/interface/storage_interface/modal/transfer_request/main.lua",
-    "/interface/storage_interface/combobox/combobox.class.lua"
+    "/interface/storage_interface/combobox/combobox.class.lua",
+    "/interface/storage_interface/locker/locker.lua"
   ],
   "scriptWidgetCallbacks": [
     "selectWarehouse",
+    "switchWarehouse",
     //Combobox specific callbacks
     "comboboxSelect",
     "comboboxClick",

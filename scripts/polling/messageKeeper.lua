@@ -27,7 +27,7 @@ function init()
 
     -- Отправить сообщение в сокет
     message.setHandler("messageSocket:send", localHandler(function(targetSocketId, message)
-        if #targetSocketId ~= 32 then
+        if not targetSocketId then
             return false
         end
         if not message or type(message) ~= "table" then
@@ -51,7 +51,7 @@ function init()
 
     -- Получить сообщения из сокета (batch)
     message.setHandler("messageSocket:receive", localHandler(function(socketId, batchSize)
-        if #socketId ~= 32 then
+        if not socketId then
             return {}
         end
 
@@ -80,7 +80,7 @@ function init()
 
     -- Закрыть сокет
     message.setHandler("messageSocket:close", localHandler(function(socketId)
-        if #socketId ~= 32 then
+        if not socketId then
             return false
         end
 
@@ -94,7 +94,7 @@ function init()
 
     -- Получить статус сокета
     message.setHandler("messageSocket:status", localHandler(function(socketId)
-        if #socketId ~= 32 then
+        if not socketId then
             return nil
         end
 

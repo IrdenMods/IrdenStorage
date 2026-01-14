@@ -201,42 +201,6 @@
           }
         }
       }
-    },
-    //    --- Overlay elements ---
-    "overlay_lock": {
-      "type": "image",
-      "file": "/assetmissing.png",
-      "visible": false,
-      "centered": true,
-      "position": [
-        0,
-        0
-      ],
-      "zlevel": 1000
-    },
-    "overloay_loading": {
-      "type": "image",
-      "visible": false,
-      "centered": true,
-      "file": "/interface/storage_interface/locker/loading.png",
-      "position": [
-        0,
-        0
-      ],
-      "zlevel": 1001
-    },
-    "overlay_canvas": {
-      // Для перехвата нажатий мыши
-      "type": "canvas",
-      "visible": false,
-      "rect": [
-        0,
-        0,
-        600,
-        600
-      ],
-      "zlevel": 999,
-      "captureMouseEvents": true
     }
   },
   "scriptWidgetCallbacks": [
@@ -245,6 +209,7 @@
     "showItemDescription"
   ],
   "scripts": [
-    "/interface/storage_interface/main.lua"
+    "/interface/storage_interface/main.lua",
+    "/interface/storage_interface/locker/locker.lua"
   ]
 }

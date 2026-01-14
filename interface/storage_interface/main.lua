@@ -10,11 +10,10 @@ function init()
 end
 
 function initWarehouses()
-    setLoading(true)
+    locker:lock(true)
     promises:add(world.sendEntityMessage(0, "warehouses:request", nil), function(warehouses)
-        chat.addMessage(sb.print(warehouses))
         populateWarehousesButtons(warehouses)
-        setLoading(false)
+        locker:lock(false)
     end, fail)
 end
 
@@ -64,7 +63,7 @@ end
 
 
 function getWarehouse(widgetName, widgetData)
-    setLoading(true)
+    locker:lock(true)
     widget.setVisible("sa_warehouse_categories", false)
     widget.setVisible("sa_warehouse_items", false)
     local warehouseId = widgetData.warehouseId
@@ -76,7 +75,7 @@ function getWarehouse(widgetName, widgetData)
     promises:add(world.sendEntityMessage(0, "warehouse:request", warehouseId), function(warehouse)
         putWarehouseIfAbsent(warehouseId, warehouse)
         populateWarehouse(warehouseId, self.warehouses[warehouseId])
-        setLoading(false)
+        locker:lock(false)
     end, fail)
 end
 
@@ -176,10 +175,6 @@ end
 
 function update(dt)
     promises:update()
-    if self.loading then
-        self.loadingAngle = (self.loadingAngle or 0) + dt * 5
-        widget.setImageRotation("overloay_loading", self.loadingAngle)
-    end
 end
 function createTooltip(screenPosition)
     local mousePos = vec2.sub(pane.getPosition(), screenPosition)
@@ -192,18 +187,6 @@ function createTooltip(screenPosition)
             return wData.defaultTooltip
         end
     end
-end
-
-function setLoading(bool)
-    self.loading = bool
-    local paneSize = pane.getSize()
-    widget.setPosition("overlay_lock", vec2.div(paneSize, 2))
-    widget.setPosition("overloay_loading", vec2.div(paneSize, 2))
-    widget.setImage("overlay_lock", "/assetmissing.png?setcolor=fff?replace;fff0=000f?multiply=000000C8")
-    widget.setImageScale("overlay_lock", 7)
-    widget.setVisible("overlay_lock", bool)
-    widget.setVisible("overlay_canvas", bool)
-    widget.setVisible("overloay_loading", bool)
 end
 
 function uninit()

@@ -2,10 +2,13 @@ require("/scripts/messageutil.lua")
 
 -- MessageSocket - двусторонний сокет для общения между интерфейсами через polling
 -- Поддерживает actions, очереди сообщений, batch отправку
+---@class MessageSocket
 MessageSocket = {}
 MessageSocket.__index = MessageSocket
 
 -- Создать новый сокет
+---@param socketId string - ID сокета (если nil, будет сгенерирован новый)
+---@return MessageSocket
 function MessageSocket.new(socketId)
     local self = setmetatable({}, MessageSocket)
 
@@ -25,6 +28,9 @@ function MessageSocket.new(socketId)
 end
 
 -- Зарегистрировать обработчик для action
+---@param action string - имя действия
+---@param handler function - функция обработчик (args, fromSocketId)
+---@return boolean - успешно ли зарегистрирован обработчик
 function MessageSocket:on(action, handler)
     if type(action) ~= "string" then
         sb.logError("MessageSocket:on - action должен быть строкой")
@@ -40,6 +46,12 @@ function MessageSocket:on(action, handler)
 end
 
 -- Отправить action с аргументами
+---@param targetSocketId string - ID целевого сокета
+---@param action string - имя действия
+---@param args table - аргументы действия
+---@param onSuccess function - функция обратного вызова при успешной отправке
+---@param onError function - функция обратного вызова при ошибке отправки
+---@return boolean - успешно ли инициирована отправка
 function MessageSocket:emit(targetSocketId, action, args, onSuccess, onError)
     if not self.isOpen then
         if onError then
@@ -48,7 +60,7 @@ function MessageSocket:emit(targetSocketId, action, args, onSuccess, onError)
         return false
     end
 
-    if #targetSocketId ~= 32 then
+    if not targetSocketId then
         if onError then
             onError("Неверный targetSocketId")
         end
@@ -81,16 +93,22 @@ function MessageSocket:emit(targetSocketId, action, args, onSuccess, onError)
 end
 
 -- Внутренняя отправка сообщения
+---@param targetSocketId string
+---@param message table
+---@return RpcPromise
 function MessageSocket:_sendMessage(targetSocketId, message)
     return world.sendEntityMessage(player.id(), "messageSocket:send", targetSocketId, message)
 end
 
 -- Получить сообщения из очереди (batch) - возвращает promise
+---@return RpcPromise
 function MessageSocket:_receiveMessages()
     return world.sendEntityMessage(player.id(), "messageSocket:receive", self.socketId, self.batchSize)
 end
 
 -- Обработать полученное сообщение
+---@param message table
+---@return void
 function MessageSocket:_handleMessage(message)
     if not message or not message.action then
         return
@@ -108,6 +126,9 @@ function MessageSocket:_handleMessage(message)
 end
 
 -- Закрыть сокет
+---@param onSuccess function - функция обратного вызова при успешном закрытии
+---@param onError function - функция обратного вызова при ошибке закрытия
+---@return void
 function MessageSocket:close(onSuccess, onError)
     if not self.isOpen then
         return
@@ -136,16 +157,20 @@ function MessageSocket:close(onSuccess, onError)
 end
 
 -- Проверить, открыт ли сокет
+---@return boolean
 function MessageSocket:isConnected()
     return self.isOpen
 end
 
 -- Получить ID сокета
+---@return string
 function MessageSocket:getId()
     return self.socketId
 end
 
 -- Установить размер batch для получения сообщений
+---@param size number - размер batch
+---@return void
 function MessageSocket:setBatchSize(size)
     if size and size > 0 then
         self.batchSize = size
@@ -153,8 +178,8 @@ function MessageSocket:setBatchSize(size)
 end
 
 -- Update - вызывать в каждом фрейме
--- dt не используется, но оставлен для совместимости с интерфейсом update()
-function MessageSocket:update(_)
+---@return void
+function MessageSocket:update()
     if not self.isOpen then
         return
     end
@@ -162,7 +187,6 @@ function MessageSocket:update(_)
     -- Обновить promises для emit
     --promises:update()
 
-    -- Проверить готовность promise получения сообщений
     if self.receivePromise and self.receivePromise:finished() then
         if self.receivePromise:succeeded() then
             local messages = self.receivePromise:result()
@@ -176,7 +200,6 @@ function MessageSocket:update(_)
             sb.logError("MessageSocket:_receiveMessages error: %s", self.receivePromise:error())
         end
 
-        -- Сбросить promise для следующего запроса
         self.receivePromise = nil
     elseif not self.receivePromise then
         -- Нет активного promise - начать новый запрос
@@ -184,7 +207,9 @@ function MessageSocket:update(_)
     end
 end
 
--- Создать глобальный экземпляр для удобства
+-- Фабричная функция для создания MessageSocket
+---@param socketId string
+---@return MessageSocket
 function createSocket(socketId)
     return MessageSocket.new(socketId)
 end

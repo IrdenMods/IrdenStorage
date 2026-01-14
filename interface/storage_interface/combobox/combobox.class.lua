@@ -1,17 +1,22 @@
 -- Combobox class.lua
 require "/scripts/vec2.lua"
 
+---@class Combobox
 Combobox = {
     widgetName = "",
     callback = function() end,
     values = {},
     listMap = {},
-    defaultValue = nil
+    defaultValue = nil,
+    onClose = function()
+    end,
+    onOpen = function()
+    end
 }
 
 local comboboxes = {}
 
-function Combobox:_new(widgetName, callback, values, defaultValue, closeOnSelect)
+function Combobox:_new(widgetName, callback, values, defaultValue, closeOnSelect, onClose, onOpen)
     local obj = {}
     obj.widgetName = widgetName
     obj.callback = callback
@@ -19,12 +24,34 @@ function Combobox:_new(widgetName, callback, values, defaultValue, closeOnSelect
     obj.defaultValue = defaultValue or nil
     obj.closeOnSelect = closeOnSelect or false
     obj.listMap = {}
+    obj.onClose = onClose or function()
+    end
+    obj.onOpen = onOpen or function()
+    end
 
     setmetatable(obj, self)
     self.__index = self
     return obj
 end
 
+---@class ComboboxOptions
+---@field size Vec2F - Size of the combobox background
+---@field offset Vec2F - Offset from the button widget position
+---@field filter boolean - Whether to include a filter textbox
+---@field filterHint string - Hint text for the filter textbox
+---@field listScema table - Custom schema for the list widget
+---@field defaultValue string - Default selected value
+---@field closeOnSelect boolean - Whether to close the combobox after selection
+---@field onClose function - Callback function when the combobox is closed
+---@field onOpen function - Callback function when the combobox is opened
+
+
+--- Bind a combobox to a button widget
+---@param widgetName string - The name of the button widget to bind the combobox to
+---@param values table - A table of values to populate the combobox with (key-value pairs)
+---@param callback function - A function to call when an item is selected (receives value and name)
+---@param options ComboboxOptions - Optional settings for the combobox
+---@return Combobox
 function Combobox:bind(widgetName, values, callback, options)
     options = options or {}
 
@@ -146,7 +173,7 @@ function Combobox:bind(widgetName, values, callback, options)
     end
 
     -- Create and store combobox
-    comboboxes[cbUUID] = self:_new(parentFullWidgetName .. lytName, callback, values, options.defaultValue, options.closeOnSelect)
+    comboboxes[cbUUID] = self:_new(parentFullWidgetName .. lytName, callback, values, options.defaultValue, options.closeOnSelect, options.onClose, options.onOpen)
 
 
     widget.setData(parentFullWidgetName .. "lytCombobox" .. widgetName .. ".scrollAreaCombobox.listCombobox", {
@@ -179,16 +206,32 @@ function Combobox:fillValues(searchText, defaultValue)
     end
 end
 
+function Combobox:updateValues(values, defaultValue)
+    self.values = values or {}
+    self:fillValues(nil, defaultValue)
+end
+
 function Combobox:toggle()
-    widget.setVisible(self.widgetName, not widget.active(self.widgetName))
+    local isCurrentlyVisible = widget.active(self.widgetName)
+    if isCurrentlyVisible then
+        self:close()
+    else
+        self:open()
+    end
 end
 
 function Combobox:close()
     widget.setVisible(self.widgetName, false)
+    if self.onClose then
+        self.onClose()
+    end
 end
 
 function Combobox:open()
     widget.setVisible(self.widgetName, true)
+    if self.onOpen then
+        self.onOpen()
+    end
 end
 
 function Combobox:setSelected(value)
