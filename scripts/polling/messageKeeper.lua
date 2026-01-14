@@ -25,8 +25,21 @@ end
 function init()
     self.sockets = {}
 
+    message.setHandler("messageSocket:create", localHandler(function(socketId)
+        if not socketId then
+            return false
+        end
+        if not self.sockets[socketId] then
+            self.sockets[socketId] = {
+                queue = {},
+                isOpen = true
+            }
+        end
+        return true
+    end))
+
     -- Отправить сообщение в сокет
-    message.setHandler("messageSocket:send", localHandler(function(targetSocketId, message)
+    message.setHandler("messageSocket:send", localHandler(function(targetSocketId, createIfNotExists , message)
         if not targetSocketId then
             return false
         end
@@ -35,6 +48,9 @@ function init()
         end
 
         if not self.sockets[targetSocketId] then
+            if not createIfNotExists then
+                return false
+            end
             self.sockets[targetSocketId] = {
                 queue = {},
                 isOpen = true
@@ -85,8 +101,7 @@ function init()
         end
 
         if self.sockets[socketId] then
-            self.sockets[socketId].isOpen = false
-            -- Не удаляем сразу, чтобы позволить получить оставшиеся сообщения
+            self.sockets[socketId] = nil
         end
 
         return true

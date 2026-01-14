@@ -9,6 +9,9 @@ function init()
     initWarehouses()
     self.warehouses = {}
     self.socket = createSocket("storageInterface")
+    self.socket:on("transferRequestModal:close", function()
+        widget.setButtonEnabled("btn_create_transfer_request", true)
+    end)
 end
 
 function initWarehouses()
@@ -80,15 +83,23 @@ function createTransferRequest()
         local categories = self.warehouses[k]
         if categories then
             for _, category in pairs(categories) do
-                table.insert(loadedWarehouses[k].items, category.items or {})
+                if category.items then
+                    for _, item in ipairs(category.items) do
+                        -- Сериализуем объекты WarehouseItem в обычные таблицы
+                        table.insert(loadedWarehouses[k].items, item:serialize())
+                    end
+                end
             end
         end
     end
-    self.socket:emit("transferRequestModal", "onOpen", loadedWarehouses)
-    player.interact("ScriptPane", scriptPane)
+
+
+    widget.setButtonEnabled("btn_create_transfer_request",  false )
+    self.socket:emit("transferRequestModal", "onOpen",true,  loadedWarehouses, function()    player.interact("ScriptPane", scriptPane)  end)
 end
 
 function getWarehouse(widgetName, widgetData)
+    self.socket:emit("transferRequestModal", "queryStatus", false,{ true })
     locker:lock(true)
     widget.setVisible("sa_warehouse_categories", false)
     widget.setVisible("sa_warehouse_items", false)
@@ -102,6 +113,7 @@ function getWarehouse(widgetName, widgetData)
         putWarehouseIfAbsent(warehouseId, warehouse)
         populateWarehouse(warehouseId, self.warehouses[warehouseId])
         locker:lock(false)
+        self.socket:emit("transferRequestModal", "queryStatus",false, { false })
     end, fail)
 end
 
@@ -121,6 +133,7 @@ function putWarehouseIfAbsent(warehouseId, warehouseItems)
                 table.insert(self.warehouses[warehouseId][category].items, wi)
             end
         end
+        self.socket:emit("transferRequestModal", "updateWarehouseItems", false, { id = warehouseId, items = warehouseItems })
         return true
     else
         return false
@@ -206,6 +219,7 @@ function update(dt)
     self.socket:update()
     promises:update()
 end
+
 function createTooltip(screenPosition)
     local mousePos = vec2.sub(pane.getPosition(), screenPosition)
     sb.setLogMap("screenPosition", sb.print(mousePos))
@@ -220,5 +234,7 @@ function createTooltip(screenPosition)
 end
 
 function uninit()
+    self.socket:emit("transferRequestModal","close")
     self.socket:close()
+    pane.dismiss()
 end

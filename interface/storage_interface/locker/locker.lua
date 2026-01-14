@@ -34,13 +34,11 @@ end
 function ScreenLocker.new()
     local self = setmetatable({}, ScreenLocker)
     self.locked = false
-    self.firstVerify = true
     self.loadingAngle = 0
     return self
 end
 
 function ScreenLocker:lock(bool)
-    self:_verifyWidget()
     if bool == nil then
         bool = true
     end
@@ -49,9 +47,11 @@ function ScreenLocker:lock(bool)
         return
     end
     self.locked = bool
-    widget.setVisible("overlay_lock", bool)
-    widget.setVisible("overlay_loading", bool)
-    widget.setVisible("overlay_canvas", bool)
+    if self.locked then
+        self:_createWidget()
+    else
+        self:_removeWidget()
+    end
 end
 
 function ScreenLocker:_update(dt)
@@ -61,11 +61,13 @@ function ScreenLocker:_update(dt)
     end
 end
 
-function ScreenLocker:_verifyWidget()
-    if not self.firstVerify then
-        return
-    end
-    self.firstVerify = false
+function ScreenLocker:_removeWidget()
+    pane.removeWidget("overlay_lock")
+    pane.removeWidget("overlay_loading")
+    pane.removeWidget("overlay_canvas")
+end
+
+function ScreenLocker:_createWidget()
     local cnf = config.getParameter("gui")
     local paneSize = pane.getSize()
     local lockerOverlay = sb.jsonQuery(cnf, "overlay_lock")
@@ -75,7 +77,7 @@ function ScreenLocker:_verifyWidget()
             file = string.format("/assetmissing.png?setcolor=fff?replace;fff0=000F?crop;0;0;1;1?scalenearest=%d;%d?multiply=000000C8", paneSize[1], paneSize[2]),
             position = { paneSize[1] / 2, paneSize[2] / 2 },
             zlevel = 1000,
-            visible = false,
+            visible = true,
             centered = true
         }
         pane.addWidget(lockerOverlay, "overlay_lock")
@@ -87,7 +89,7 @@ function ScreenLocker:_verifyWidget()
             file = "/interface/storage_interface/locker/loading_spinner.png",
             position = { paneSize[1] / 2, paneSize[2] / 2 },
             zlevel = 1001,
-            visible = false,
+            visible = true,
             centered = true
         }
         pane.addWidget(loadingSpinner, "overlay_loading")
@@ -99,7 +101,7 @@ function ScreenLocker:_verifyWidget()
             position = { 0, 0 },
             size = { paneSize[1], paneSize[2] },
             zlevel = 999,
-            visible = false,
+            visible = true,
             captureMouseEvents = true
         }
         pane.addWidget(overlayCanvas, "overlay_canvas")

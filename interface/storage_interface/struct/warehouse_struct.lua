@@ -68,3 +68,29 @@ end
 function WarehouseItem:getItemName()
     return self.item_name
 end
+
+-- Сериализация объекта в обычную таблицу для передачи через сокет
+function WarehouseItem:serialize()
+    return {
+        storage_name = self.storage_name,
+        item_icon = self.item_icon,
+        item_amount = self.item_amount,
+        item_description = self.item_description,
+        category_name = self.category_name,
+        item_cost = self.item_cost,
+        item_id = self.item_id,
+        item_name = self.item_name
+    }
+end
+
+-- Десериализация массива объектов WarehouseItem
+function WarehouseItem.deserializeArray(dataArray)
+    local items = {}
+    if dataArray and type(dataArray) == "table" then
+        for _, itemData in ipairs(dataArray) do
+            table.insert(items, WarehouseItem.new(itemData))
+        end
+    end
+    return items
+end
+

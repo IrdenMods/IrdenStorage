@@ -10,18 +10,35 @@ function init()
     locker:lock(true)
     self.socket = createSocket("transferRequestModal")
     self.socket:on("onOpen", setupWarehouses)
+    self.socket:on("close", uninit)
+    self.socket:on("queryStatus", function(status) locker:lock(status[1])  end)
+    self.socket:on("updateWarehouseItems", function(data)
+        self.warehouses[data.id].items = WarehouseItem.deserializeArray(data.items)
+    end)
 end
 
 function setupWarehouses(warehouses)
+
     self.warehouses = warehouses
     sb.logInfo(sb.print(self.warehouses))
     if not self.warehouses then
         pane.dismiss()
     end
+
+    -- Десериализуем items обратно в объекты WarehouseItem
+    for warehouseId, warehouse in pairs(self.warehouses) do
+        if warehouse.items then
+            warehouse.items = WarehouseItem.deserializeArray(warehouse.items)
+        end
+    end
+
     self.warehouseNames = {}
     for k, v in pairs(self.warehouses) do
         self.warehouseNames[tostring(k)] = v.name
     end
+
+    self.fromWarehouseId = nil
+    self.toWarehouseId = nil
 
 
     local function onWarehouseSelect(widgetName)
@@ -38,11 +55,13 @@ function setupWarehouses(warehouses)
             self.warehouseLeftSelectCombobox:updateValues(self.warehouseNames)
             self.warehouseRightSelectCombobox:updateValues(self.warehouseNames)
             if widgetName == "btn_left_warehouse" then
+                self.fromWarehouseId = data
                 initWarehouseRequestButton(data)
+            else
+                self.toWarehouseId = data
             end
-        end
+            end
     end
-
     ---@type ComboboxOptions
     local comboboxConfig = {
         offset = { 0, -79 },
@@ -62,21 +81,22 @@ function setupWarehouses(warehouses)
     locker:lock(false)
 end
 
-function switchWarehouse()
-    local leftWarehouse = widget.getText("btn_left_warehouse")
-    local rightWarehouse = widget.getText("btn_right_warehouse")
-    local wdataLeft = widget.getData("btn_left_warehouse")
-    local wdataRight = widget.getData("btn_right_warehouse")
-    wdataLeft.defaultTooltip = rightWarehouse
-    wdataRight.defaultTooltip = leftWarehouse
-    widget.setData("btn_left_warehouse", wdataLeft)
-    widget.setData("btn_right_warehouse", wdataRight)
-    widget.setText("btn_left_warehouse", rightWarehouse)
-    widget.setText("btn_right_warehouse", leftWarehouse)
-    self.warehouseLeftSelectCombobox:close()
-    self.warehouseRightSelectCombobox:close()
-    initWarehouseRequestButton(rightWarehouse)
-end
+
+--function switchWarehouse() TODO: переделать
+--    local leftWarehouse = widget.getText("btn_left_warehouse")
+--    local rightWarehouse = widget.getText("btn_right_warehouse")
+--    local wdataLeft = widget.getData("btn_left_warehouse")
+--    local wdataRight = widget.getData("btn_right_warehouse")
+--    wdataLeft.defaultTooltip = rightWarehouse
+--    wdataRight.defaultTooltip = leftWarehouse
+--    widget.setData("btn_left_warehouse", wdataLeft)
+--    widget.setData("btn_right_warehouse", wdataRight)
+--    widget.setText("btn_left_warehouse", rightWarehouse)
+--    widget.setText("btn_right_warehouse", leftWarehouse)
+--    self.warehouseLeftSelectCombobox:close()
+--    self.warehouseRightSelectCombobox:close()
+--    initWarehouseRequestButton(rightWarehouse)
+--end
 
 function initWarehouseRequestButton(warehouseId)
     local items = self.warehouses[warehouseId].items and self.warehouses[warehouseId].items or {}
@@ -116,5 +136,7 @@ function createTooltip(screenPosition)
 end
 
 function uninit()
+    self.socket:emit("storageInterface","transferRequestModal:close")
     self.socket:close()
+    pane.dismiss()
 end

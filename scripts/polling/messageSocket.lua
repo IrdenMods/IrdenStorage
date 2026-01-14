@@ -9,7 +9,7 @@ MessageSocket.__index = MessageSocket
 -- Создать новый сокет
 ---@param socketId string - ID сокета (если nil, будет сгенерирован новый)
 ---@return MessageSocket
-function MessageSocket.new(socketId)
+function MessageSocket.new(socketId, onOpen, onError)
     local self = setmetatable({}, MessageSocket)
 
     self.socketId = socketId or sb.makeUuid()
@@ -19,6 +19,23 @@ function MessageSocket.new(socketId)
     self.pendingMessages = {}
     self.batchSize = 10 -- максимум сообщений за раз
     self.receivePromise = nil -- текущий promise получения сообщений
+
+    -- Зарегистрировать сокет на стороне сервера
+    promises:add(
+        world.sendEntityMessage(player.id(), "messageSocket:create", self.socketId),
+        function(result)
+            if onOpen then
+                onOpen(result)
+            end
+        end,
+        function(error)
+            self.isOpen = false
+            if onError then
+                onError(error)
+            end
+            sb.logError("MessageSocket:new error: %s", error)
+        end
+    )
 
     return self
 end
@@ -44,11 +61,12 @@ end
 -- Отправить action с аргументами
 ---@param targetSocketId string - ID целевого сокета
 ---@param action string - имя действия
+---@param createIfNotExists boolean - создавать ли сокет на стороне получателя, если его нет
 ---@param args table - аргументы действия
 ---@param onSuccess function - функция обратного вызова при успешной отправке
 ---@param onError function - функция обратного вызова при ошибке отправки
 ---@return boolean - успешно ли инициирована отправка
-function MessageSocket:emit(targetSocketId, action, args, onSuccess, onError)
+function MessageSocket:emit(targetSocketId, action, createIfNotExists , args, onSuccess, onError)
     if not self.isOpen then
         if onError then
             onError("Socket закрыт")
@@ -71,7 +89,7 @@ function MessageSocket:emit(targetSocketId, action, args, onSuccess, onError)
     }
 
     promises:add(
-        world.sendEntityMessage(player.id(), "messageSocket:send", targetSocketId, message),
+        world.sendEntityMessage(player.id(), "messageSocket:send", targetSocketId,createIfNotExists, message),
         function(result)
             if onSuccess then
                 onSuccess(result)
@@ -206,7 +224,7 @@ end
 -- Фабричная функция для создания MessageSocket
 ---@param socketId string
 ---@return MessageSocket
-function createSocket(socketId)
-    return MessageSocket.new(socketId)
+function createSocket(socketId, onOpen, onError)
+    return MessageSocket.new(socketId, onOpen, onError)
 end
 
