@@ -1,0 +1,7 @@
+[
+	{
+		"op": "add",
+		"path": "/genericScriptContexts/irden_storage",
+		"value": "/scripts/polling/messageKeeper.lua"
+	}
+]
