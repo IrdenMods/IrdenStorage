@@ -2,8 +2,8 @@
   "gui": {
     "panefeature": {
       "type": "panefeature",
-      "anchor": "bottomRight",
-      "position": [
+      "anchor": "BottomLeft",
+      "offset": [
         0,
         0
       ],
@@ -114,75 +114,223 @@
             ],
             "memberSize": [
               220,
-              20
+              16
             ],
             "listTemplate": {
-              "background_frame": {
-                "type": "image",
-                "file": "/interface/storage_interface/list/list_frame.png",
-                "position": [
-                  3,
-                  0
-                ],
-                "zlevel": 1
-              },
-              "lbl_item_amount": {
-                "type": "label",
-                "position": [
-                  7,
-                  4
-                ],
-                "zlevel": 2,
-                "fontSize": 8,
-                "value": "14",
-                "charLimit": 4
-              },
-              "lbl_item_name": {
-                "type": "label",
-                "position": [
-                  23,
-                  4
-                ],
-                "zlevel": 2,
-                "fontSize": 8,
-                "wrapWidth": 178,
-                "value": "12"
-              },
-              "btn_item_description": {
+              //              "strimg_background_item_text": {
+              //                "type": "imageStretch",
+              //                "position": [
+              //                  12,
+              //                  0
+              //                ],
+              //                "size" : [
+              //                  125,
+              //                  15
+              //                ],
+              //                "zlevel": 1,
+              //                "direction": "horizontal",
+              //                "stretchSet": {
+              //                  "type": "stretch",
+              //                  "begin": "/interface/storage_interface/stretch/frame/begin.png",
+              //                  "inner": "/interface/storage_interface/stretch/frame/inner.png",
+              //                  "end": "/interface/storage_interface/stretch/frame/end.png"
+              //                },
+              //                "children": {
+              //                  "lbl_item_text": {
+              //                    "type": "label",
+              //                    "position": [
+              //                      6,
+              //                      3
+              //                    ],
+              //                    "zlevel": 2,
+              //                    "fontSize": 8,
+              //                    "wrapWidth": 140,
+              //                    "value": "Item Name"
+              //                  }
+              //                }
+              //              },
+              "btn_select_item": {
                 "type": "button",
-                "base": "/interface/storage_interface/buttons/eye_button/eye.png:base",
-                "hover": "/interface/storage_interface/buttons/eye_button/eye.png:hover",
-                "pressed": "/interface/storage_interface/buttons/eye_button/eye.png:hover",
-                "callback": "showItemDescription",
+                "base": "/interface/storage_interface/buttons/simple_button_long/button.png:base?scalenearest=1.5;1",
+                "hover": "/interface/storage_interface/buttons/simple_button_long/button.png:hover?scalenearest=1.5;1",
+                "pressed": "/interface/storage_interface/buttons/simple_button_long/button.png:selected?scalenearest=1.5;1",
+                "callback": "null",
                 "pressedOffset": [
                   0,
                   0
                 ],
                 "position": [
-                  180,
-                  4
+                  12,
+                  0
                 ],
+                "hint": "Выбрать предмет...",
                 "zlevel": 2,
                 "data": {
-                  "defaultTooltip": "^Gray;Описание предмета",
-                  "description": "No description available."
+                  "defaultTooltip": "^Gray;Выбрать предмет из хранилища"
                 }
               },
-              "lbl_item_value": {
-                "type": "label",
+              "strimg_background_item_amount": {
+                "type": "imageStretch",
                 "position": [
-                  209,
-                  4
+                  140,
+                  0
+                ],
+                "size": [
+                  50,
+                  15
+                ],
+                "zlevel": 1,
+                "direction": "horizontal",
+                "stretchSet": {
+                  "type": "stretch",
+                  "begin": "/interface/storage_interface/stretch/frame/begin.png",
+                  "inner": "/interface/storage_interface/stretch/frame/inner.png",
+                  "end": "/interface/storage_interface/stretch/frame/end.png"
+                },
+                "children": {
+                  "tbx_item_amount": {
+                    "type": "textbox",
+                    "callback": "null",
+                    "regex": "^[0-9]*$",
+                    "position": [
+                      2,
+                      3
+                    ],
+                    "size": [
+                      20,
+                      15
+                    ],
+                    "zlevel": 2,
+                    "fontSize": 8,
+                    "maxChars": 5,
+                    "textAlign": "left",
+                    "hint": "К-во",
+
+                    "maxWidth": 40
+                  },
+                  "lbl_item_amount": {
+                    "type": "label",
+                    "position": [
+                      25,
+                      3
+                    ],
+                    "zlevel": 2,
+                    "fontSize": 8,
+                    "value": "/ 14",
+                    "data": {
+                      "defaultTooltip": "^Gray;Максимальное количество доступное для запроса"
+                    }
+                  }
+                }
+              },
+              "btn_add_item": {
+                "type": "button",
+                "base": "/interface/storage_interface/buttons/simple_button_small/add.png:base",
+                "hover": "/interface/storage_interface/buttons/simple_button_small/add.png:hover",
+                "pressed": "/interface/storage_interface/buttons/simple_button_small/add.png:selected",
+                "callback": "null",
+                "pressedOffset": [
+                  0,
+                  0
+                ],
+                "position": [
+                  190,
+                  0
                 ],
                 "zlevel": 2,
-                "fontSize": 8,
-                "charLimit": 4,
-                "hAnchor": "mid",
-                "value": "123",
+                "visible": false,
                 "data": {
-                  "defaultTooltip": "^Gray;Стоимость"
+                  "defaultTooltip": "^Gray;Добавить предмет в список запроса"
+                }
+              },
+              "btn_delete_item": {
+                "type": "button",
+                "base": "/interface/storage_interface/buttons/simple_button_small/delete.png:base",
+                "hover": "/interface/storage_interface/buttons/simple_button_small/delete.png:hover",
+                "pressed": "/interface/storage_interface/buttons/simple_button_small/delete.png:selected",
+                "callback": "null",
+                "pressedOffset": [
+                  0,
+                  0
+                ],
+                "position": [
+                  190,
+                  0
+                ],
+                "zlevel": 2,
+                "visible": false,
+                "data": {
+                  "defaultTooltip": "^Gray;Удалить предмет из списка запроса"
                 }
               }
+
+
+              /*              "background_frame": {
+                              "type": "image",
+                              "file": "/interface/storage_interface/list/list_frame.png",
+                              "position": [
+                                3,
+                                0
+                              ],
+                              "zlevel": 1
+                            },
+                            "lbl_item_amount": {
+                              "type": "label",
+                              "position": [
+                                7,
+                                4
+                              ],
+                              "zlevel": 2,
+                              "fontSize": 8,
+                              "value": "14",
+                              "charLimit": 4
+                            },
+                            "lbl_item_name": {
+                              "type": "label",
+                              "position": [
+                                23,
+                                4
+                              ],
+                              "zlevel": 2,
+                              "fontSize": 8,
+                              "wrapWidth": 178,
+                              "value": "12"
+                            },
+                            "btn_item_description": {
+                              "type": "button",
+                              "base": "/interface/storage_interface/buttons/eye_button/eye.png:base",
+                              "hover": "/interface/storage_interface/buttons/eye_button/eye.png:hover",
+                              "pressed": "/interface/storage_interface/buttons/eye_button/eye.png:hover",
+                              "callback": "showItemDescription",
+                              "pressedOffset": [
+                                0,
+                                0
+                              ],
+                              "position": [
+                                180,
+                                4
+                              ],
+                              "zlevel": 2,
+                              "data": {
+                                "defaultTooltip": "^Gray;Описание предмета",
+                                "description": "No description available."
+                              }
+                            },
+                            "lbl_item_value": {
+                              "type": "label",
+                              "position": [
+                                209,
+                                4
+                              ],
+                              "zlevel": 2,
+                              "fontSize": 8,
+                              "charLimit": 4,
+                              "hAnchor": "mid",
+                              "value": "123",
+                              "data": {
+                                "defaultTooltip": "^Gray;Стоимость"
+                              }
+                            }*/
             }
           }
         }

@@ -192,7 +192,7 @@ function Combobox:fillValues(searchText, defaultValue)
     widget.clearListItems(self.widgetName .. ".scrollAreaCombobox.listCombobox")
 
     for value, name in pairs(self.values) do
-            if not searchText or value:lower():find(searchText:lower(), nil, true) then
+            if not searchText or name:lower():find(searchText:lower(), nil, true) then
             local li = widget.addListItem(self.widgetName .. ".scrollAreaCombobox.listCombobox")
             widget.setText(self.widgetName .. ".scrollAreaCombobox.listCombobox." .. li .. ".option", name)
             widget.setData(self.widgetName .. ".scrollAreaCombobox.listCombobox." .. li, value)
@@ -266,7 +266,7 @@ function comboboxSelect(widgetName, widgetData)
         if li then
             local cb = getCombobox(widgetData.comboboxData.uuid)
             if cb and cb.callback then
-                cb.callback(widget.getData(widgetName .. ".scrollAreaCombobox.listCombobox." .. li), widget.getText(widgetName .. ".scrollAreaCombobox.listCombobox." .. li))
+                cb.callback(widget.getData(widgetName .. ".scrollAreaCombobox.listCombobox." .. li), widget.getText(widgetName .. ".scrollAreaCombobox.listCombobox." .. li .. ".option"))
                 if cb.closeOnSelect then
                     cb:close()
                 end

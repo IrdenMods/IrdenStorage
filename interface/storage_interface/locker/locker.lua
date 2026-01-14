@@ -27,8 +27,6 @@ uninit = function()
     if oldUninit then
         oldUninit()
     end
-    locker:lock(false)
-    locker = nil
 end
 
 -- Создать новый блокиратор экрана
@@ -36,6 +34,7 @@ end
 function ScreenLocker.new()
     local self = setmetatable({}, ScreenLocker)
     self.locked = false
+    self.firstVerify = true
     self.loadingAngle = 0
     return self
 end
@@ -51,21 +50,25 @@ function ScreenLocker:lock(bool)
     end
     self.locked = bool
     widget.setVisible("overlay_lock", bool)
-    widget.setVisible("overloay_loading", bool)
+    widget.setVisible("overlay_loading", bool)
     widget.setVisible("overlay_canvas", bool)
 end
 
 function ScreenLocker:_update(dt)
     if self:isLocked() then
         self.loadingAngle = self.loadingAngle + dt * 5
-        widget.setImageRotation("overloay_loading", self.loadingAngle)
+        widget.setImageRotation("overlay_loading", self.loadingAngle)
     end
 end
 
 function ScreenLocker:_verifyWidget()
+    if not self.firstVerify then
+        return
+    end
+    self.firstVerify = false
     local cnf = config.getParameter("gui")
-    local lockerOverlay = sb.jsonQuery(cnf, "overlay_lock")
     local paneSize = pane.getSize()
+    local lockerOverlay = sb.jsonQuery(cnf, "overlay_lock")
     if not lockerOverlay then
         lockerOverlay = {
             type = "image",
@@ -77,7 +80,7 @@ function ScreenLocker:_verifyWidget()
         }
         pane.addWidget(lockerOverlay, "overlay_lock")
     end
-    local loadingSpinner = sb.jsonQuery(cnf, "overloay_loading")
+    local loadingSpinner = sb.jsonQuery(cnf, "overlay_loading")
     if not loadingSpinner then
         loadingSpinner = {
             type = "image",
@@ -87,7 +90,7 @@ function ScreenLocker:_verifyWidget()
             visible = false,
             centered = true
         }
-        pane.addWidget(loadingSpinner, "overloay_loading")
+        pane.addWidget(loadingSpinner, "overlay_loading")
     end
     local overlayCanvas = sb.jsonQuery(cnf, "overlay_canvas")
     if not overlayCanvas then

@@ -103,6 +103,25 @@
         "defaultTooltip": "^Gray;Стоимость"
       }
     },
+    "btn_create_transfer_request" : {
+        "type": "button",
+        "base": "/interface/storage_interface/buttons/simple_button_small/add.png:base",
+        "hover": "/interface/storage_interface/buttons/simple_button_small/add.png:hover",
+        "pressed": "/interface/storage_interface/buttons/simple_button_small/add.png:selected",
+        "callback": "createTransferRequest",
+        "pressedOffset": [
+            0,
+            0
+        ],
+      "position": [
+        384,
+        191
+      ],
+        "zlevel": 1,
+        "data": {
+            "defaultTooltip": "^Gray;Создать запрос на перенос предметов"
+        }
+    },
     // -- Items Frame ---
     "sa_warehouse_items": {
       "type": "scrollArea",
@@ -206,7 +225,8 @@
   "scriptWidgetCallbacks": [
     "selectCategory",
     "getWarehouse",
-    "showItemDescription"
+    "showItemDescription",
+    "createTransferRequest"
   ],
   "scripts": [
     "/interface/storage_interface/main.lua",

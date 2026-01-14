@@ -12,10 +12,6 @@ MessageSocket.__index = MessageSocket
 function MessageSocket.new(socketId)
     local self = setmetatable({}, MessageSocket)
 
-    if promises == nil then
-        pcall(require, "/scripts/messageutil.lua")
-    end
-
     self.socketId = socketId or sb.makeUuid()
     self.isOpen = true
     self.messageQueue = {}

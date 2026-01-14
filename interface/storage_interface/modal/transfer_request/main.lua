@@ -2,26 +2,44 @@ require("/interface/storage_interface/struct/warehouse_struct.lua")
 require("/scripts/messageutil.lua")
 require("/scripts/polling/messageSocket.lua")
 
+---@class Warehouse
+---@field name string
+---@field items WarehouseItem[]
+
 function init()
-    self.warehouses = { "Main Warehouse", "Secondary Warehouse", "Overflow Warehouse", "Remote Storage" }
-    self.warehouseItems = {}
-    for i = 1, 100 do
-        self.warehouseItems["Main Warehouse"] = WarehouseItem.generateRandomItem()
+    locker:lock(true)
+    self.socket = createSocket("transferRequestModal")
+    self.socket:on("onOpen", setupWarehouses)
+end
+
+function setupWarehouses(warehouses)
+    self.warehouses = warehouses
+    sb.logInfo(sb.print(self.warehouses))
+    if not self.warehouses then
+        pane.dismiss()
+    end
+    self.warehouseNames = {}
+    for k, v in pairs(self.warehouses) do
+        self.warehouseNames[tostring(k)] = v.name
     end
 
+
     local function onWarehouseSelect(widgetName)
-        return function(data)
+        return function(data, name)
             local oldSelect = widget.getText(widgetName)
             if oldSelect and oldSelect ~= "" then
-                self.warehouses[oldSelect] = oldSelect
+                self.warehouseNames[oldSelect] = oldSelect
             end
-            widget.setText(widgetName, tostring(data))
+            widget.setText(widgetName, tostring(name))
             local wdata = widget.getData(widgetName)
-            wdata.defaultTooltip = tostring(data)
+            wdata.defaultTooltip = tostring(name)
             widget.setData(widgetName, wdata)
-            self.warehouses[data] = nil
-            self.warehouseLeftSelectCombobox:updateValues(self.warehouses)
-            self.warehouseRightSelectCombobox:updateValues(self.warehouses)
+            self.warehouseNames[name] = nil
+            self.warehouseLeftSelectCombobox:updateValues(self.warehouseNames)
+            self.warehouseRightSelectCombobox:updateValues(self.warehouseNames)
+            if widgetName == "btn_left_warehouse" then
+                initWarehouseRequestButton(data)
+            end
         end
     end
 
@@ -32,15 +50,16 @@ function init()
         closeOnSelect = true
     }
 
-    self.warehouseLeftSelectCombobox = Combobox:bind("btn_left_warehouse", self.warehouses, onWarehouseSelect("btn_left_warehouse"), comboboxConfig)
+    self.warehouseLeftSelectCombobox = Combobox:bind("btn_left_warehouse", self.warehouseNames, onWarehouseSelect("btn_left_warehouse"), comboboxConfig)
     self.warehouseLeftSelectCombobox.onOpen = function()
         self.warehouseRightSelectCombobox:close()
     end
 
-    self.warehouseRightSelectCombobox = Combobox:bind("btn_right_warehouse", self.warehouses, onWarehouseSelect("btn_right_warehouse"), comboboxConfig)
+    self.warehouseRightSelectCombobox = Combobox:bind("btn_right_warehouse", self.warehouseNames, onWarehouseSelect("btn_right_warehouse"), comboboxConfig)
     self.warehouseRightSelectCombobox.onOpen = function()
         self.warehouseLeftSelectCombobox:close()
     end
+    locker:lock(false)
 end
 
 function switchWarehouse()
@@ -54,9 +73,34 @@ function switchWarehouse()
     widget.setData("btn_right_warehouse", wdataRight)
     widget.setText("btn_left_warehouse", rightWarehouse)
     widget.setText("btn_right_warehouse", leftWarehouse)
+    self.warehouseLeftSelectCombobox:close()
+    self.warehouseRightSelectCombobox:close()
+    initWarehouseRequestButton(rightWarehouse)
+end
+
+function initWarehouseRequestButton(warehouseId)
+    local items = self.warehouses[warehouseId].items and self.warehouses[warehouseId].items or {}
+    local listWidget = "sa_items_to_transfer.list_items"
+    widget.clearListItems(listWidget)
+    if items and #items > 0 then
+        local itemPath = widget.addListItem(listWidget)
+        ---@type WarehouseItem
+        local item = items[1]
+        local path = listWidget .. "." .. itemPath
+        widget.setText(path .. ".btn_select_item", item:getItemName())
+        widget.setData(path .. ".btn_select_item", { defaultTooltip = item:getItemDescription() })
+
+        if #items == 1 then
+            widget.setButtonEnabled(path .. ".btn_select_item", false)
+        else
+            widget.setVisible(path .. ".btn_add_item", true)
+        end
+
+    end
 end
 
 function update(dt)
+    self.socket:update()
     promises:update()
 end
 
@@ -72,4 +116,5 @@ function createTooltip(screenPosition)
 end
 
 function uninit()
+    self.socket:close()
 end

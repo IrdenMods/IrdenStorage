@@ -2,11 +2,13 @@ require("/scripts/util.lua")
 require("/scripts/vec2.lua")
 require("/scripts/messageutil.lua")
 require("/interface/storage_interface/struct/warehouse_struct.lua")
+require("/scripts/polling/messageSocket.lua")
 
 function init()
     interface.bindCanvas("storageCanvas", true)
     initWarehouses()
     self.warehouses = {}
+    self.socket = createSocket("storageInterface")
 end
 
 function initWarehouses()
@@ -38,18 +40,18 @@ function populateItemsInCategory(warehouseId, categoryName)
     for _, item in pairs(self.warehouses[warehouseId][categoryName].items) do
         local listItem = widget.addListItem("sa_warehouse_items.list_items")
         widget.setText("sa_warehouse_items.list_items." .. listItem .. ".lbl_item_amount", item:getItemAmount())
-        widget.setData("sa_warehouse_items.list_items." .. listItem .. ".lbl_item_amount", { defaultTooltip = tostring(item:getItemAmount())})
+        widget.setData("sa_warehouse_items.list_items." .. listItem .. ".lbl_item_amount", { defaultTooltip = tostring(item:getItemAmount()) })
         widget.setText("sa_warehouse_items.list_items." .. listItem .. ".lbl_item_name", item:getItemName())
-        widget.setData("sa_warehouse_items.list_items." .. listItem .. ".btn_item_description", { description = item:getItemDescription(), name = item:getItemName()})
+        widget.setData("sa_warehouse_items.list_items." .. listItem .. ".btn_item_description", { description = item:getItemDescription(), name = item:getItemName() })
         local cost = item:getItemCost()
         if cost == nil then
             cost = "N/A"
         else
             cost = tostring(cost)
         end
-            widget.setText("sa_warehouse_items.list_items." .. listItem .. ".lbl_item_value", cost)
-            widget.setData("sa_warehouse_items.list_items." .. listItem .. ".lbl_item_value", {defaultTooltip = cost})
-        end
+        widget.setText("sa_warehouse_items.list_items." .. listItem .. ".lbl_item_value", cost)
+        widget.setData("sa_warehouse_items.list_items." .. listItem .. ".lbl_item_value", { defaultTooltip = cost })
+    end
 end
 
 function showItemDescription(_, widgetData)
@@ -58,9 +60,33 @@ function showItemDescription(_, widgetData)
     local scriptPane = root.assetJson("/interface/storage_interface/modal/description/config.json")
     scriptPane.gui.lbl_name.value = name
     scriptPane.gui.sa_description.children.lbl_description.value = description
+    local paneSize = pane.getSize()
+    local panePos = pane.getPosition()
+    scriptPane.gui.panefeature.offset = { panePos[1] + paneSize[1], panePos[2] }
     player.interact("ScriptPane", scriptPane)
 end
 
+function createTransferRequest()
+    local scriptPane = root.assetJson("/interface/storage_interface/modal/transfer_request/config.json")
+    local paneSize = pane.getSize()
+    local panePos = pane.getPosition()
+    scriptPane.gui.panefeature.offset = { panePos[1] + paneSize[1], panePos[2] }
+    local loadedWarehouses = {}
+    for k, v in pairs(self.warehouseNames) do
+        loadedWarehouses[k] = {
+            name = v,
+            items = jarray()
+        }
+        local categories = self.warehouses[k]
+        if categories then
+            for _, category in pairs(categories) do
+                table.insert(loadedWarehouses[k].items, category.items or {})
+            end
+        end
+    end
+    self.socket:emit("transferRequestModal", "onOpen", loadedWarehouses)
+    player.interact("ScriptPane", scriptPane)
+end
 
 function getWarehouse(widgetName, widgetData)
     locker:lock(true)
@@ -139,6 +165,7 @@ function populateWarehouse(warehouseId, warehouse)
 end
 
 function populateWarehousesButtons(warehouses)
+    chat.addMessage(sb.print(warehouses))
     widget.removeAllChildren("sa_warehouses")
     widget.setVisible("sa_warehouses", true)
     local buttonTemplate = {
@@ -164,16 +191,19 @@ function populateWarehousesButtons(warehouses)
     for _, warehouse in pairs(warehouses) do
         table.insert(buttonTemplate.data.warehouseIds, tostring(warehouse.warehouse_id))
     end
+    self.warehouseNames = {}
     for _, warehouse in pairs(warehouses) do
         buttonTemplate.caption = warehouse.name
         buttonTemplate.data.warehouseId = warehouse.warehouse_id
         buttonTemplate.position = vec2.sub(buttonTemplate.position, { 0, 18 })
         buttonTemplate.data.defaultTooltip = warehouse.name
         widget.addChild("sa_warehouses", buttonTemplate, tostring(warehouse.warehouse_id))
+        self.warehouseNames[warehouse.warehouse_id] = warehouse.name
     end
 end
 
 function update(dt)
+    self.socket:update()
     promises:update()
 end
 function createTooltip(screenPosition)
@@ -190,5 +220,5 @@ function createTooltip(screenPosition)
 end
 
 function uninit()
-
+    self.socket:close()
 end

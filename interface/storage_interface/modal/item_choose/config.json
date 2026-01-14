@@ -1,0 +1,59 @@
+{
+  "gui": {
+    "panefeature": {
+      "type": "panefeature",
+      "anchor": "BottomLeft",
+      "offset": [
+        0,
+        0
+      ],
+      "positionLocked": false
+    },
+    "background": {
+      "zlevel": 0,
+      "type": "background",
+      "fileBody": "/interface/storage_interface/modal/item_choose/body.png",
+      "fileHeader": "/interface/storage_interface/modal/item_choose/header.png",
+      "fileFooter": "/interface/storage_interface/modal/item_choose/footer.png"
+    },
+    "lbl_name": {
+      "type": "label",
+      "position": [
+        113,
+        179
+      ],
+      "zlevel": 1,
+      "fontSize": 16,
+      "hAnchor": "mid",
+      "value": "Что передать?"
+    },
+    "sa_description": {
+      "type": "scrollArea",
+      "visible": true,
+      "rect": [
+        3,
+        17,
+        222,
+        176
+      ],
+      "zlevel": 1,
+      "children": {
+      }
+    },
+    "close": {
+      "type": "button",
+      "base": "/interface/x.png",
+      "hover": "/interface/xhover.png",
+      "pressed": "/interface/xpress.png",
+      "pressedOffset": [
+        0,
+        0
+      ],
+      "position": [
+        212,
+        196
+      ],
+      "zlevel": 1
+    }
+  }
+}

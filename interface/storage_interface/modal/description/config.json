@@ -2,8 +2,8 @@
   "gui": {
     "panefeature": {
       "type": "panefeature",
-      "anchor": "bottomRight",
-      "position": [
+      "anchor": "BottomLeft",
+      "offset": [
         0,
         0
       ],
