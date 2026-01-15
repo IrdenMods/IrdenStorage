@@ -22,6 +22,21 @@ function init()
     self.deferredCallbacks = {}
 end
 
+function findFirstAlternativeWarehouse(excludeId, needPublic)
+    for id, warehouse in pairs(self.warehouses) do
+        if id ~= excludeId and warehouse.isPublic == needPublic then
+            return { id = id, name = warehouse.name }
+        end
+    end
+    return nil
+end
+
+function setWarehouseWidget(widgetName, name)
+    widget.setText(widgetName, name)
+    local wdata = widget.getData(widgetName) or {}
+    wdata.defaultTooltip = name
+    widget.setData(widgetName, wdata)
+end
 function setupWarehouses(warehouses)
 
     self.warehouses = warehouses
@@ -45,58 +60,48 @@ function setupWarehouses(warehouses)
 
     local function onWarehouseSelect(widgetName)
         return function(id, name)
-            local oldName = widget.getText(widgetName)
             local oldData = widget.getData(widgetName)
-            if oldName and oldName ~= "" and oldData then
-                self.warehouseNames[oldData.warehouseId] = oldName
+            if oldData and oldData.warehouseId then
+                local oldName = widget.getText(widgetName)
+                if oldName and oldName ~= "" then
+                    self.warehouseNames[oldData.warehouseId] = oldName
+                end
             end
+
             widget.setText(widgetName, tostring(name))
-            local wdata = widget.getData(widgetName)
+            local wdata = widget.getData(widgetName) or {}
             wdata.defaultTooltip = tostring(name)
             wdata.warehouseId = id
             widget.setData(widgetName, wdata)
             self.warehouseNames[id] = nil
+
             if widgetName == "btn_left_warehouse" then
                 self.fromWarehouseId = tostring(id)
-                fillWarehouseItemsIfEmpty(tostring(id))
+                fillWarehouseItemsIfEmpty(self.fromWarehouseId)
                 openStretchItemSelector()
                 updateItemSelector(self.warehouses[self.fromWarehouseId].items)
+
                 if not self.toWarehouseId then
-                    local isPublic = self.warehouses[tostring(id)].isPublic
-                    if not isPublic then
-                        for i, v in pairs(self.warehouses) do -- добавим первый публичный склад
-                            if v.isPublic and tostring(id) ~= i then
-                                self.toWarehouseId = tostring(i)
-                                widget.setText("btn_right_warehouse", self.warehouses[self.toWarehouseId].name)
-                                local wdataRight = widget.getData("btn_right_warehouse")
-                                wdataRight.defaultTooltip = self.warehouses[self.toWarehouseId].name
-                                widget.setData("btn_right_warehouse", wdataRight)
-                                self.warehouseNames[self.toWarehouseId] = nil
-                                break
-                            end
-                        end
-                    else
-                        for i, v in pairs(self.warehouses) do -- добавим первый склад, отличный от выбранного
-                            if not v.isPublic and tostring(id) ~= i then
-                                self.toWarehouseId = tostring(i)
-                                widget.setText("btn_right_warehouse", self.warehouses[self.toWarehouseId].name)
-                                local wdataRight = widget.getData("btn_right_warehouse")
-                                wdataRight.defaultTooltip = self.warehouses[self.toWarehouseId].name
-                                widget.setData("btn_right_warehouse", wdataRight)
-                                self.warehouseNames[self.toWarehouseId] = nil
-                                break
-                            end
-                        end
+                    local isPublic = self.warehouses[self.fromWarehouseId].isPublic
+                    local targetWarehouse = findFirstAlternativeWarehouse(self.fromWarehouseId, not isPublic)
+
+                    if targetWarehouse then
+                        self.toWarehouseId = targetWarehouse.id
+                        setWarehouseWidget("btn_right_warehouse", targetWarehouse.name)
+                        self.warehouseNames[self.toWarehouseId] = nil
                     end
-                    end
+                end
             else
                 self.toWarehouseId = tostring(id)
             end
+
             self.warehouseLeftSelectCombobox:updateValues(self.warehouseNames)
             self.warehouseRightSelectCombobox:updateValues(self.warehouseNames)
             activateSwitchButton()
         end
     end
+
+
     ---@type ComboboxOptions
     local comboboxConfig = {
         offset = { 0, -79 },
