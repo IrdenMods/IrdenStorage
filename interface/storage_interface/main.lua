@@ -80,8 +80,9 @@ function createTransferRequest()
     local loadedWarehouses = {}
     for k, v in pairs(self.warehouseNames) do
         loadedWarehouses[k] = {
-            name = v,
-            items = jarray()
+            name = v.name,
+            items = jarray(),
+            isPublic = v.isPublic
         }
         local categories = self.warehouses[k]
         if categories then
@@ -123,6 +124,7 @@ end
 
 function reqeustWarehouseItems(warehouseId, updateOnly)
     locker:lock(true)
+    warehouseId = tonumber(warehouseId)
     promises:add(world.sendEntityMessage(0, "warehouse:request", warehouseId), function(warehouse)
         putWarehouseIfAbsent(warehouseId, warehouse)
         if not updateOnly then
@@ -231,7 +233,7 @@ function populateWarehousesButtons(warehouses)
         buttonTemplate.position = vec2.sub(buttonTemplate.position, { 0, 18 })
         buttonTemplate.data.defaultTooltip = warehouse.name
         widget.addChild("sa_warehouses", buttonTemplate, tostring(warehouse.warehouse_id))
-        self.warehouseNames[warehouse.warehouse_id] = warehouse.name
+        self.warehouseNames[warehouse.warehouse_id] = {name = warehouse.name, isPublic = warehouse.is_public}
     end
 end
 
