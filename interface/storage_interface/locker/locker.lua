@@ -33,7 +33,7 @@ end
 ---@return ScreenLocker
 function ScreenLocker.new()
     local self = setmetatable({}, ScreenLocker)
-    self.locked = false
+    self.locked = nil
     self.loadingAngle = 0
     return self
 end
@@ -44,6 +44,10 @@ function ScreenLocker:lock(bool)
     end
     if type(bool) ~= "boolean" then
         sb.logError("ScreenLocker:lock - аргумент должен быть булевым")
+        return
+    end
+
+    if self.locked == bool then
         return
     end
     self.locked = bool

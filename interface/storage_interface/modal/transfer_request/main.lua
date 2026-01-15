@@ -11,22 +11,18 @@ function init()
     self.socket = createSocket("transferRequestModal")
     self.socket:on("onOpen", setupWarehouses)
     self.socket:on("close", uninit)
-    self.socket:on("queryStatus", function(status) locker:lock(status[1])  end)
-    self.socket:on("updateWarehouseItems", function(data)
-        self.warehouses[data.id].items = WarehouseItem.deserializeArray(data.items)
-    end)
+    stretchTest()
 end
 
 function setupWarehouses(warehouses)
 
     self.warehouses = warehouses
-    sb.logInfo(sb.print(self.warehouses))
     if not self.warehouses then
         pane.dismiss()
     end
 
     -- Десериализуем items обратно в объекты WarehouseItem
-    for warehouseId, warehouse in pairs(self.warehouses) do
+    for _, warehouse in pairs(self.warehouses) do
         if warehouse.items then
             warehouse.items = WarehouseItem.deserializeArray(warehouse.items)
         end
@@ -39,7 +35,6 @@ function setupWarehouses(warehouses)
 
     self.fromWarehouseId = nil
     self.toWarehouseId = nil
-
 
     local function onWarehouseSelect(widgetName)
         return function(data, name)
@@ -56,11 +51,13 @@ function setupWarehouses(warehouses)
             self.warehouseRightSelectCombobox:updateValues(self.warehouseNames)
             if widgetName == "btn_left_warehouse" then
                 self.fromWarehouseId = data
-                initWarehouseRequestButton(data)
+                fillWarehouseItemsIfEmpty(data, function()
+                    initWarehouseRequestButton(data)
+                end)
             else
                 self.toWarehouseId = data
             end
-            end
+        end
     end
     ---@type ComboboxOptions
     local comboboxConfig = {
@@ -79,29 +76,72 @@ function setupWarehouses(warehouses)
         self.warehouseLeftSelectCombobox:close()
     end
     locker:lock(false)
+    self.socket:on("queryStatus", function(status)
+        locker:lock(status[1])
+    end)
+    self.socket:on("updateWarehouseItems", function(data)
+        if self.warehouses and self.warehouses[tostring(data.id)] then
+            self.warehouses[tostring(data.id)].items = WarehouseItem.deserializeArray(data.items)
+            if self.fromWarehouseId == tostring(data.id) then
+                initWarehouseRequestButton(self.fromWarehouseId)
+            end
+        end
+    end)
 end
 
+function fillWarehouseItemsIfEmpty(warehouseId, callback)
+    local warehouse = self.warehouses[warehouseId]
+    if not warehouse then
+        return false
+    end
+    local items = warehouse.items
+    if not items or #items == 0 then
+        locker:lock(true)
+        self.socket:emit("storageInterface", "transferRequestModal:requestWarehouseItems", false, { id = warehouseId }, nil, function()
+            uninit()
+        end)
+    else
+        if callback then
+            callback()
+        end
+    end
+end
 
---function switchWarehouse() TODO: переделать
---    local leftWarehouse = widget.getText("btn_left_warehouse")
---    local rightWarehouse = widget.getText("btn_right_warehouse")
---    local wdataLeft = widget.getData("btn_left_warehouse")
---    local wdataRight = widget.getData("btn_right_warehouse")
---    wdataLeft.defaultTooltip = rightWarehouse
---    wdataRight.defaultTooltip = leftWarehouse
---    widget.setData("btn_left_warehouse", wdataLeft)
---    widget.setData("btn_right_warehouse", wdataRight)
---    widget.setText("btn_left_warehouse", rightWarehouse)
---    widget.setText("btn_right_warehouse", leftWarehouse)
---    self.warehouseLeftSelectCombobox:close()
---    self.warehouseRightSelectCombobox:close()
---    initWarehouseRequestButton(rightWarehouse)
---end
+function switchWarehouse()
+    local temp = self.fromWarehouseId
+    self.fromWarehouseId = self.toWarehouseId
+    self.toWarehouseId = temp
+
+    local fromWarehouse = self.warehouses[self.fromWarehouseId]
+    local toWarehouse = self.warehouses[self.toWarehouseId]
+
+    widget.setText("btn_left_warehouse", fromWarehouse and fromWarehouse.name or "")
+    local wdataLeft = widget.getData("btn_left_warehouse")
+    wdataLeft.defaultTooltip = fromWarehouse and fromWarehouse.name or ""
+    widget.setData("btn_left_warehouse", wdataLeft)
+
+    widget.setText("btn_right_warehouse", toWarehouse and toWarehouse.name or "")
+    local wdataRight = widget.getData("btn_right_warehouse")
+    wdataRight.defaultTooltip = toWarehouse and toWarehouse.name or ""
+    widget.setData("btn_right_warehouse", wdataRight)
+
+    self.warehouseLeftSelectCombobox:close()
+    self.warehouseRightSelectCombobox:close()
+    initWarehouseRequestButton(self.fromWarehouseId)
+    fillWarehouseItemsIfEmpty(self.fromWarehouseId, function()
+        initWarehouseRequestButton(self.fromWarehouseId)
+    end)
+end
 
 function initWarehouseRequestButton(warehouseId)
-    local items = self.warehouses[warehouseId].items and self.warehouses[warehouseId].items or {}
+    local warehouse = self.warehouses[warehouseId]
     local listWidget = "sa_items_to_transfer.list_items"
     widget.clearListItems(listWidget)
+    if not warehouse then
+        return
+    end
+    local items = warehouse.items or {}
+
     if items and #items > 0 then
         local itemPath = widget.addListItem(listWidget)
         ---@type WarehouseItem
@@ -122,6 +162,17 @@ end
 function update(dt)
     self.socket:update()
     promises:update()
+    if self.updateAnimation then
+        local size = widget.getSize("strimg_background_right")
+        sb.logInfo(sb.printJson(widget.getSize("strimg_background_right")))
+        local paneSize = pane.getSize()
+        if size[1] < 100 then
+            size[1] = size[1] + 2
+            widget.setSize("strimg_background_right", { size[1], paneSize[2] })
+        else
+            self.updateAnimation = false
+        end
+    end
 end
 
 function createTooltip(screenPosition)
@@ -135,8 +186,17 @@ function createTooltip(screenPosition)
     end
 end
 
+function stretchTest()
+    local paneSize = pane.getSize()
+    pane.setSize({ paneSize[1] + 100, paneSize[2] })
+    widget.setVisible("strimg_background_right", true)
+    widget.setPosition("strimg_background_right", { paneSize[1], 0 })
+    self.updateAnimation = true
+
+end
+
 function uninit()
-    self.socket:emit("storageInterface","transferRequestModal:close")
+    self.socket:emit("storageInterface", "transferRequestModal:close")
     self.socket:close()
     pane.dismiss()
 end

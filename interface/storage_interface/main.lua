@@ -12,6 +12,9 @@ function init()
     self.socket:on("transferRequestModal:close", function()
         widget.setButtonEnabled("btn_create_transfer_request", true)
     end)
+    self.socket:on("transferRequestModal:requestWarehouseItems", function(data)
+        reqeustWarehouseItems(data.id, true)
+    end)
 end
 
 function initWarehouses()
@@ -99,7 +102,7 @@ function createTransferRequest()
 end
 
 function getWarehouse(widgetName, widgetData)
-    self.socket:emit("transferRequestModal", "queryStatus", false,{ true })
+
     locker:lock(true)
     widget.setVisible("sa_warehouse_categories", false)
     widget.setVisible("sa_warehouse_items", false)
@@ -109,9 +112,22 @@ function getWarehouse(widgetName, widgetData)
         widget.setChecked("sa_warehouses." .. id, false)
     end
     widget.setChecked("sa_warehouses." .. widgetName, true)
+    if ifWarehouseLoaded(warehouseId) then
+        locker:lock(false)
+        return populateWarehouseCategoryButtons(warehouseId)
+    else
+        self.socket:emit("transferRequestModal", "queryStatus", false, { true })
+        reqeustWarehouseItems(warehouseId)
+    end
+end
+
+function reqeustWarehouseItems(warehouseId, updateOnly)
+    locker:lock(true)
     promises:add(world.sendEntityMessage(0, "warehouse:request", warehouseId), function(warehouse)
         putWarehouseIfAbsent(warehouseId, warehouse)
-        populateWarehouse(warehouseId, self.warehouses[warehouseId])
+        if not updateOnly then
+            populateWarehouseCategoryButtons(warehouseId)
+        end
         locker:lock(false)
         self.socket:emit("transferRequestModal", "queryStatus",false, { false })
     end, fail)
@@ -140,7 +156,11 @@ function putWarehouseIfAbsent(warehouseId, warehouseItems)
     end
 end
 
-function populateWarehouse(warehouseId, warehouse)
+function ifWarehouseLoaded(warehouseId)
+    return self.warehouses[warehouseId] ~= nil
+end
+
+function populateWarehouseCategoryButtons(warehouseId)
     widget.removeAllChildren("sa_warehouse_categories")
     widget.setVisible("sa_warehouse_categories", true)
     local buttonTemplate = {
@@ -164,6 +184,7 @@ function populateWarehouse(warehouseId, warehouse)
             defaultTooltip = "Click to select this warehouse.",
         }
     }
+    local warehouse = self.warehouses[warehouseId]
     for c, _ in pairs(warehouse) do
         table.insert(buttonTemplate.data.categories, c)
     end
@@ -178,7 +199,6 @@ function populateWarehouse(warehouseId, warehouse)
 end
 
 function populateWarehousesButtons(warehouses)
-    chat.addMessage(sb.print(warehouses))
     widget.removeAllChildren("sa_warehouses")
     widget.setVisible("sa_warehouses", true)
     local buttonTemplate = {

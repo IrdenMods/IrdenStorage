@@ -383,6 +383,26 @@
       "textAlign": "left",
       "hint": "Комментарий...",
       "maxWidth": 210
+    },
+    "strimg_background_right": {
+      "type": "imageStretch",
+      "position": [
+        0,
+        0
+      ],
+      "size": [
+        0,
+        0
+      ],
+      "zlevel": 1,
+      "visible": false,
+      "direction": "horizontal",
+      "stretchSet": {
+        "type": "stretch",
+        "begin": "/interface/storage_interface/stretch/body211/begin.png",
+        "inner": "/interface/storage_interface/stretch/body211/inner.png",
+        "end": "/interface/storage_interface/stretch/body211/end.png"
+      }
     }
   },
   "scripts": [
