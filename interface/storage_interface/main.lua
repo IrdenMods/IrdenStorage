@@ -8,6 +8,8 @@ function init()
     interface.bindCanvas("storageCanvas", true)
     initWarehouses()
     self.warehouses = {}
+    self.selectedWarehouseId = nil
+    self.selectedCategory = nil
     self.socket = createSocket("storageInterface")
     self.socket:on("transferRequestModal:close", function()
         widget.setButtonEnabled("btn_create_transfer_request", true)
@@ -15,10 +17,25 @@ function init()
     self.socket:on("transferRequestModal:requestWarehouseItems", function(data)
         reqeustWarehouseItems(data.id, true)
     end)
+    self.socket:on("transferRequestModal:lockInterface", function(data)
+        locker:lock(data.locked)
+    end)
     self.socket:on("transferRequestModal:successTransfer", function(data)
-        local warehouseId = data.id
+        locker:lock(true)
+        local warehouseId = tonumber(data.id)
         local forceUpdate = data.force
-        reqeustWarehouseItems(warehouseId, false, forceUpdate)
+        --reqeustWarehouseItems(warehouseId, false, forceUpdate)
+        promises:add(world.sendEntityMessage(0, "warehouse:request", warehouseId), function(warehouse)
+            putWarehouseIfAbsent(warehouseId, warehouse, forceUpdate)
+            if self.selectedWarehouseId == warehouseId then
+                if self.selectedCategory ~= nil then
+                    populateItemsInCategory(warehouseId, self.selectedCategory)
+                else
+                    populateWarehouseCategoryButtons(warehouseId)
+                end
+            end
+            locker:lock(false)
+        end, fail)
     end)
 end
 
@@ -40,6 +57,7 @@ function selectCategory(widgetName, widgetData)
         widget.setChecked("sa_warehouse_categories." .. c, false)
     end
     widget.setChecked("sa_warehouse_categories." .. widgetName, true)
+    self.selectedCategory = widgetData.category
     populateItemsInCategory(widgetData.warehouseId, widgetData.category)
 end
 
@@ -94,7 +112,6 @@ function createTransferRequest()
             for _, category in pairs(categories) do
                 if category.items then
                     for _, item in ipairs(category.items) do
-                        -- Сериализуем объекты WarehouseItem в обычные таблицы
                         table.insert(loadedWarehouses[k].items, item:serialize())
                     end
                 end
@@ -102,9 +119,10 @@ function createTransferRequest()
         end
     end
 
-
-    widget.setButtonEnabled("btn_create_transfer_request",  false )
-    self.socket:emit("transferRequestModal", "onOpen",true,  loadedWarehouses, function()    player.interact("ScriptPane", scriptPane)  end)
+    widget.setButtonEnabled("btn_create_transfer_request", false)
+    self.socket:emit("transferRequestModal", "onOpen", true, loadedWarehouses, function()
+        player.interact("ScriptPane", scriptPane)
+    end)
 end
 
 function getWarehouse(widgetName, widgetData)
@@ -118,6 +136,7 @@ function getWarehouse(widgetName, widgetData)
         widget.setChecked("sa_warehouses." .. id, false)
     end
     widget.setChecked("sa_warehouses." .. widgetName, true)
+    self.selectedWarehouseId = warehouseId
     if ifWarehouseLoaded(warehouseId) then
         locker:lock(false)
         return populateWarehouseCategoryButtons(warehouseId)
@@ -136,7 +155,7 @@ function reqeustWarehouseItems(warehouseId, updateOnly, forceUpdate)
             populateWarehouseCategoryButtons(warehouseId)
         end
         locker:lock(false)
-        self.socket:emit("transferRequestModal", "queryStatus",false, { false })
+        self.socket:emit("transferRequestModal", "queryStatus", false, { false })
     end, fail)
 end
 
@@ -238,7 +257,7 @@ function populateWarehousesButtons(warehouses)
         buttonTemplate.position = vec2.sub(buttonTemplate.position, { 0, 18 })
         buttonTemplate.data.defaultTooltip = warehouse.name
         widget.addChild("sa_warehouses", buttonTemplate, tostring(warehouse.warehouse_id))
-        self.warehouseNames[warehouse.warehouse_id] = {name = warehouse.name, isPublic = warehouse.is_public}
+        self.warehouseNames[warehouse.warehouse_id] = { name = warehouse.name, isPublic = warehouse.is_public }
     end
 end
 
@@ -261,7 +280,7 @@ function createTooltip(screenPosition)
 end
 
 function uninit()
-    self.socket:emit("transferRequestModal","close")
+    self.socket:emit("transferRequestModal", "close")
     self.socket:close()
     pane.dismiss()
 end
