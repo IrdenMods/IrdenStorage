@@ -191,10 +191,10 @@
                 "children": {
                   "tbx_item_amount": {
                     "type": "textbox",
-                    "callback": "null",
+                    "callback": "updateRequestItemAmount",
                     "regex": "^[0-9]*$",
                     "position": [
-                      2,
+                      4,
                       3
                     ],
                     "size": [
@@ -204,9 +204,9 @@
                     "zlevel": 2,
                     "fontSize": 8,
                     "maxChars": 5,
-                    "textAlign": "left",
+                    "textAlign": "center",
                     "hint": "К-во",
-                    "maxWidth": 40
+                    "maxWidth": 20
                   },
                   "lbl_item_amount": {
                     "type": "label",
@@ -294,6 +294,27 @@
       "textAlign": "left",
       "hint": "Комментарий...",
       "maxWidth": 210
+    },
+    "btn_send_request": {
+      "type": "button",
+      "position": [
+        146,
+        0
+      ],
+      "size": [
+        80,
+        14
+      ],
+      "zlevel": 1,
+      "base": "/interface/storage_interface/buttons/simple_button_long/button.png:base",
+      "hover": "/interface/storage_interface/buttons/simple_button_long/button.png:hover",
+      "pressed": "/interface/storage_interface/buttons/simple_button_long/button.png:selected",
+      "caption": "Отправить запрос",
+      "pressedOffset": [
+        0,
+        0
+      ],
+      "callback": "submitRequest"
     },
     "strimg_background_right": {
       "type": "imageStretch",
@@ -449,6 +470,7 @@
   "scriptWidgetCallbacks": [
     "selectWarehouse",
     "switchWarehouse",
+    "submitRequest",
     //Combobox specific callbacks
     "comboboxSelect",
     "comboboxClick",

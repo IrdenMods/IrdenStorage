@@ -1,7 +1,7 @@
 require("/scripts/util.lua")
 require("/scripts/vec2.lua")
 require("/scripts/messageutil.lua")
-require("/interface/storage_interface/struct/warehouse_struct.lua")
+require("/interface/storage_interface/struct/warehouse_item_struct.lua")
 require("/scripts/polling/messageSocket.lua")
 
 function init()
@@ -14,6 +14,11 @@ function init()
     end)
     self.socket:on("transferRequestModal:requestWarehouseItems", function(data)
         reqeustWarehouseItems(data.id, true)
+    end)
+    self.socket:on("transferRequestModal:successTransfer", function(data)
+        local warehouseId = data.id
+        local forceUpdate = data.force
+        reqeustWarehouseItems(warehouseId, false, forceUpdate)
     end)
 end
 
@@ -122,11 +127,11 @@ function getWarehouse(widgetName, widgetData)
     end
 end
 
-function reqeustWarehouseItems(warehouseId, updateOnly)
+function reqeustWarehouseItems(warehouseId, updateOnly, forceUpdate)
     locker:lock(true)
     warehouseId = tonumber(warehouseId)
     promises:add(world.sendEntityMessage(0, "warehouse:request", warehouseId), function(warehouse)
-        putWarehouseIfAbsent(warehouseId, warehouse)
+        putWarehouseIfAbsent(warehouseId, warehouse, forceUpdate)
         if not updateOnly then
             populateWarehouseCategoryButtons(warehouseId)
         end
@@ -135,8 +140,8 @@ function reqeustWarehouseItems(warehouseId, updateOnly)
     end, fail)
 end
 
-function putWarehouseIfAbsent(warehouseId, warehouseItems)
-    if self.warehouses[warehouseId] == nil then
+function putWarehouseIfAbsent(warehouseId, warehouseItems, forceUpdate)
+    if self.warehouses[warehouseId] == nil or forceUpdate then
         self.warehouses[warehouseId] = {}
         for _, item in pairs(warehouseItems) do
             local wi = WarehouseItem.new(item)
@@ -145,7 +150,7 @@ function putWarehouseIfAbsent(warehouseId, warehouseItems)
                 self.warehouses[warehouseId][category] = {
                     name = category,
                     warehouseId = warehouseId,
-                    items = {}
+                    items = { wi }
                 }
             else
                 table.insert(self.warehouses[warehouseId][category].items, wi)

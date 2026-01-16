@@ -1,4 +1,5 @@
-require("/interface/storage_interface/struct/warehouse_struct.lua")
+require("/interface/storage_interface/struct/warehouse_item_struct.lua")
+require("/interface/storage_interface/struct/transfer_request_struct.lua")
 require("/scripts/messageutil.lua")
 require("/scripts/polling/messageSocket.lua")
 
@@ -13,11 +14,13 @@ function init()
     self.socket:on("onOpen", setupWarehouses)
     self.socket:on("close", uninit)
 
-    self.requestedItems = {}
     self.itemSelectorItems = {}
+    self.requestedItems = {}
+    self.itemAmountToRequest = {} -- itemId -> amount для запрашиваемых предметов
     itemSelectorWidgetPath = "strimg_background_right.sa_items.list_right_items"
     requestedItemsWidgetPath = "sa_items_to_transfer.list_items"
     widget.registerMemberCallback(requestedItemsWidgetPath, "deleteItemFromRequestList", deleteItemFromRequestList)
+    widget.registerMemberCallback(requestedItemsWidgetPath, "updateRequestItemAmount", updateRequestItemAmount)
     widget.registerMemberCallback(itemSelectorWidgetPath, "addItemToRequestList", addItemToRequestList)
     self.deferredCallbacks = {}
 end
@@ -80,7 +83,6 @@ function setupWarehouses(warehouses)
                 fillWarehouseItemsIfEmpty(self.fromWarehouseId)
                 openStretchItemSelector()
                 updateItemSelector(self.warehouses[self.fromWarehouseId].items)
-
                 if not self.toWarehouseId then
                     local isPublic = self.warehouses[self.fromWarehouseId].isPublic
                     local targetWarehouse = findFirstAlternativeWarehouse(self.fromWarehouseId, not isPublic)
@@ -100,7 +102,6 @@ function setupWarehouses(warehouses)
             activateSwitchButton()
         end
     end
-
 
     ---@type ComboboxOptions
     local comboboxConfig = {
@@ -171,7 +172,7 @@ function switchWarehouse()
     self.warehouseRightSelectCombobox:close()
     openStretchItemSelector()
     fillWarehouseItemsIfEmpty(self.fromWarehouseId)
-    updateItemSelector()
+    updateItemSelector(self.warehouses[self.fromWarehouseId].items, self.warehouses[self.fromWarehouseId].name == "Мир")
 end
 
 -- Если выбран склад отправки и склад приёма, активируем кнопку переключения
@@ -181,37 +182,45 @@ end
 
 function updateItemSelector(items)
     self.itemSelectorItems = {}
-    local widgetPath = itemSelectorWidgetPath
-    widget.clearListItems(widgetPath)
+    self.requestedItems = {}
+    self.itemAmountToRequest = {}
+    widget.clearListItems(itemSelectorWidgetPath)
+    widget.clearListItems(requestedItemsWidgetPath)
+    widget.setText("strimg_background_right.strimg_header_background_frame.lbl_right_warehouse", self.warehouses[self.fromWarehouseId].name or "")
+
     if not items then
         return
     end
-    for i, item in ipairs(items) do
+    for _, item in ipairs(items) do
         addItemToItemSelector(item)
     end
 end
 
+---@param item WarehouseItem
 function addItemToItemSelector(item)
     local widgetPath = itemSelectorWidgetPath
     local itemPath = widget.addListItem(widgetPath)
     local path = widgetPath .. "." .. itemPath
     widget.setText(path .. ".btn_select_item", item:getItemName())
-    widget.setData(path .. ".btn_select_item", { defaultTooltip = item:getItemDescription(), itemId = item:getItemId() })
+    widget.setData(path .. ".btn_select_item", { defaultTooltip = item:getItemDescription(),
+                                                 itemId = item:getItemId(),
+                                                 isWorld = item:getStorageName() == "Мир",
+    }) -- data for addItemToRequestList
     table.insert(self.itemSelectorItems, item)
 end
-
-
 
 function addItemToRequestList(widgetName, data)
     if input.keyHeld("LShift") then
         local defeFunc = function()
-            for _,item in ipairs(self.itemSelectorItems) do
+            for _, item in ipairs(self.itemSelectorItems) do
                 table.insert(self.requestedItems, item)
-                addItemToRequestListWidget(item)
+                self.itemAmountToRequest[item:getItemId()] = 1
+                local isWorld = item:getStorageName() == "Мир"
+                addItemToRequestListWidget(item, isWorld)
                 widget.removeListItem(itemSelectorWidgetPath, 0)
             end
             self.itemSelectorItems = {}
-            end
+        end
         table.insert(self.deferredCallbacks, defeFunc)
         return
     end
@@ -219,21 +228,24 @@ function addItemToRequestList(widgetName, data)
     local itemId = data.itemId
     local itemIndex = findItemIndexById(self.itemSelectorItems, itemId)
 
-    if not itemIndex then return end
+    if not itemIndex then
+        return
+    end
 
     local item = self.itemSelectorItems[itemIndex]
 
     widget.removeListItem(itemSelectorWidgetPath, itemIndex - 1)
     table.remove(self.itemSelectorItems, itemIndex)
     table.insert(self.requestedItems, item)
-
-    addItemToRequestListWidget(item)
+    self.itemAmountToRequest[itemId] = 1
+    local isWorld = data.isWorld or false
+    addItemToRequestListWidget(item, isWorld)
 end
 
-function addItemToRequestListWidget(item)
-    local widgetPath = requestedItemsWidgetPath
-    local itemPath = widget.addListItem(widgetPath)
-    local basePath = widgetPath .. "." .. itemPath
+function addItemToRequestListWidget(item, isWorld)
+    -- isWorld - Если есть флаг isWorld, то нужно снять ограничение на количество вводимого предмета. Из мира может быть запрошено любое количество предметов.
+    local itemPath = widget.addListItem(requestedItemsWidgetPath)
+    local basePath = requestedItemsWidgetPath .. "." .. itemPath
 
     local itemNamePath = basePath .. ".strimg_item_background.lbl_item_name"
     local itemAmountPath = basePath .. ".strimg_background_item_amount.lbl_item_amount"
@@ -242,9 +254,67 @@ function addItemToRequestListWidget(item)
 
     widget.setText(itemNamePath, item:getItemName())
     widget.setData(itemNamePath, { defaultTooltip = item:getItemDescription() })
+    if isWorld then
+        widget.setVisible(itemAmountPath, false)
+    end
     widget.setText(itemAmountPath, "/ " .. tostring(item:getItemAmount()))
-    widget.setData(amountInputPath, { maxAmount = item:getItemAmount(), itemId = item:getItemId() })
+    local itemAmount
+    if isWorld then
+        itemAmount = 99999 -- Снимаем ограничение на вводимое количество предметов
+    else
+        itemAmount = item:getItemAmount()
+    end
+    widget.setData(amountInputPath, { maxAmount = itemAmount, itemId = item:getItemId(), widgetPath = amountInputPath }) -- data for updateRequestItemAmount
+    widget.setText(amountInputPath, "1")
     widget.setData(deleteButtonPath, sb.jsonMerge(widget.getData(deleteButtonPath), { itemId = item:getItemId() }))
+end
+
+function createRequestData()
+    local transferRequest = TransferRequest.new()
+    transferRequest:setSourceStorageId(tonumber(self.fromWarehouseId))
+    transferRequest:setRequestStorageId(tonumber(self.toWarehouseId))
+    transferRequest:setComment(widget.getText("tbx_comment"))
+    transferRequest:setAutoAccept(widget.getChecked("cb_auto_accept") or false)
+    for itemId, amount in pairs(self.itemAmountToRequest) do
+        local requestItem = TransferRequestItem.new({
+            item = itemId,
+            amount = amount
+        })
+        transferRequest:addItem(requestItem)
+    end
+    return transferRequest
+end
+
+function submitRequest()
+    if not self.fromWarehouseId or not self.toWarehouseId then
+        return
+    end
+    local requestData = createRequestData()
+    locker:lock(true)
+    promises:add(world.sendEntityMessage(0, "warehouse:transfer_request", requestData:serialize()), function(response)
+        self.socket:emit("storageInterface", "transferRequestModal:successTransfer", false, { id = self.fromWarehouseId, force = true }, nil, function()
+        end)
+        chat.addMessage("Запрос на передачу успешно отправлен.")
+        uninit()
+    end, function(error)
+        chat.addMessage("Ошибка при отправке запроса на передачу: " .. tostring(error))
+        uninit()
+    end)
+end
+
+function updateRequestItemAmount(_, data)
+    local widgetPath = data.widgetPath
+    local itemId = data.itemId
+    local newAmount = tonumber(widget.getText(widgetPath)) or 1
+    local maxAmount = data.maxAmount or 1
+    if newAmount < 1 then
+        newAmount = 1
+    elseif newAmount > maxAmount then
+        newAmount = maxAmount
+    end
+
+    widget.setText(widgetPath, tostring(newAmount))
+    self.itemAmountToRequest[itemId] = newAmount
 end
 
 function findItemIndexById(items, itemId)
@@ -256,17 +326,19 @@ function findItemIndexById(items, itemId)
     return nil
 end
 
-
 function deleteItemFromRequestList(widgetName, data)
-    if input.keyHeld("LShift") then -- Удаляем все элементы из списка запросов
-        local deferFunc = function() -- Делаем это в отложенном вызове, так как если удалить кнопку во время работы её колбэка, то возникает ошибка доступа к памяти
+    if input.keyHeld("LShift") then
+        -- Удаляем все элементы из списка запросов
+        local deferFunc = function()
+            -- Делаем это в отложенном вызове, так как если удалить кнопку во время работы её колбэка, то возникает ошибка доступа к памяти
             for i = #self.requestedItems, 1, -1 do
                 local item = self.requestedItems[i]
                 addItemToItemSelector(item)
                 widget.removeListItem(requestedItemsWidgetPath, 0)
             end
             self.requestedItems = {}
-            end
+            self.itemAmountToRequest = {}
+        end
         table.insert(self.deferredCallbacks, deferFunc)
         return
     end
@@ -274,12 +346,15 @@ function deleteItemFromRequestList(widgetName, data)
     local itemId = data.itemId
     local itemIndex = findItemIndexById(self.requestedItems, itemId)
 
-    if not itemIndex then return end
+    if not itemIndex then
+        return
+    end
 
     local item = self.requestedItems[itemIndex]
     addItemToItemSelector(item)
     widget.removeListItem(requestedItemsWidgetPath, itemIndex - 1)
     table.remove(self.requestedItems, itemIndex)
+    self.itemAmountToRequest[itemId] = nil
 end
 
 function update(dt)
