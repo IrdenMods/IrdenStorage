@@ -234,7 +234,6 @@ function AnimationManager.updateStretchAnimation()
     end
 end
 
-
 function init()
     locker:lock(true)
 
@@ -274,7 +273,7 @@ function setupWarehouses(warehouses)
 end
 
 ---Настройка комбобоксов для выбора складов
- function setupWarehouseComboboxes()
+function setupWarehouseComboboxes()
     ---@type ComboboxOptions
     local comboboxConfig = {
         offset = CONSTANTS.COMBOBOX_OFFSET,
@@ -625,7 +624,12 @@ function submitRequest()
                 uninit()
             end,
             function(error)
-                chat.addMessage("Ошибка при отправке запроса на передачу: " .. tostring(error))
+                chat.addMessage("^red;Ошибка при отправке запроса на передачу:^reset; " .. tostring(error))
+                chat.addMessage("Скорее всего предметы не соответстовали действительности")
+                chat.addMessage("Начинаю обновление предметов склада...")
+                self.socket:emit("storageInterface", "transferRequestModal:successTransfer", false,
+                        { id = self.fromWarehouseId, force = true }, nil, function()
+                        end)
                 uninit()
             end
     )
