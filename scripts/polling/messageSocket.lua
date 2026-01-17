@@ -1,7 +1,6 @@
 require("/scripts/messageutil.lua")
 
 -- MessageSocket - двусторонний сокет для общения между интерфейсами через polling
--- Поддерживает actions, очереди сообщений, batch отправку
 ---@class MessageSocket
 MessageSocket = {}
 MessageSocket.__index = MessageSocket

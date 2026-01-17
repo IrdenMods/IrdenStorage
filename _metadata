@@ -1,0 +1,8 @@
+{
+  "author": "D.",
+  "description": "Мод добавляет в игру управление складами Ирдена.",
+  "friendlyName": "Склады Ирдена",
+  "name": "IrdenStorage",
+  "version": "1.0.0",
+  "priority": 1000
+}
