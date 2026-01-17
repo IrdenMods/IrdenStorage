@@ -8,14 +8,14 @@ WarehouseItem.__index = WarehouseItem
 ---@return WarehouseItem
 function WarehouseItem.new(data)
     local instance = setmetatable({}, WarehouseItem)
-    instance.storage_name = data.storage_name
-    instance.item_icon = data.item_icon
-    instance.item_amount = data.item_amount
-    instance.item_description = data.item_description
-    instance.category_name = data.category_name
-    instance.item_cost = data.item_cost
-    instance.item_id = data.item_id
-    instance.item_name = data.item_name
+    instance.storage_name = data.storage_name or "Мир"
+    instance.item_icon = data.item_icon or "❓"
+    instance.item_amount = data.item_amount or 0
+    instance.item_description = data.item_description or ""
+    instance.category_name = data.category_name or "Разное"
+    instance.item_cost = data.item_cost or 0
+    instance.item_id = data.item_id or 0
+    instance.item_name = data.item_name or "Предмет"
     return instance
 end
 
