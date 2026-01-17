@@ -29,7 +29,6 @@ uninit = function()
     end
 end
 
--- Создать новый блокиратор экрана
 ---@return ScreenLocker
 function ScreenLocker.new()
     local self = setmetatable({}, ScreenLocker)

@@ -8,22 +8,22 @@
       "fileFooter": "/interface/storage_interface/body/footer.png"
     },
     "windowtitle": {
-      "icon": {
-        "file": "/interface/storage_interface/icon.png",
-        "position": [
-          0,
-          0
-        ],
-        "type": "image",
-        "zlevel": -1
-      },
       "position": [
         -5,
         252
       ],
-      "title": "^White;Storage Unit",
+      "title": "^White;Склады ^yellow;Ирдена^reset;",
       "subtitle": "^Gray;By D.",
       "type": "title"
+    },
+    "img_title_icon": {
+      "type": "image",
+      "file": "/interface/storage_interface/icon.png",
+      "position": [
+        5,
+        210
+      ],
+      "zlevel": 1
     },
     "close": {
       "type": "button",
@@ -35,8 +35,8 @@
         0
       ],
       "position": [
-        385,
-        215
+        387,
+        217
       ],
       "zlevel": 1
     },

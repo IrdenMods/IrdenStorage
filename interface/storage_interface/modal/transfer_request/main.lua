@@ -3,29 +3,90 @@ require("/interface/storage_interface/struct/transfer_request_struct.lua")
 require("/scripts/messageutil.lua")
 require("/scripts/polling/messageSocket.lua")
 
+--- Чтобы идейка чувствовала себя комфортно
 ---@class Warehouse
 ---@field name string
 ---@field isPublic boolean
 ---@field items WarehouseItem[]
 
-function init()
-    locker:lock(true)
-    self.socket = createSocket("transferRequestModal")
-    self.socket:on("onOpen", setupWarehouses)
-    self.socket:on("close", uninit)
+local CONSTANTS = {
+    WORLD_STORAGE_NAME = "Мир",
+    WORLD_MAX_AMOUNT = 99999,
+    ANIMATION_SPEED = 2,
+    ANIMATION_TARGET_WIDTH = 100,
+    STRETCH_PANEL_WIDTH = 100,
+    COMBOBOX_OFFSET = { 0, -79 },
+    FORBIDDEN_FROM_STORAGE_NAMES = {
+        "Повозка"
+    } -- Склады, с которых нельзя отправлять предметы. Чувствую выстрел в колено в будущем
+}
 
-    self.itemSelectorItems = {}
-    self.requestedItems = {}
-    self.itemAmountToRequest = {} -- itemId -> amount для запрашиваемых предметов
-    itemSelectorWidgetPath = "strimg_background_right.sa_items.list_right_items"
-    requestedItemsWidgetPath = "sa_items_to_transfer.list_items"
-    widget.registerMemberCallback(requestedItemsWidgetPath, "deleteItemFromRequestList", deleteItemFromRequestList)
-    widget.registerMemberCallback(requestedItemsWidgetPath, "updateRequestItemAmount", updateRequestItemAmount)
-    widget.registerMemberCallback(itemSelectorWidgetPath, "addItemToRequestList", addItemToRequestList)
-    self.deferredCallbacks = {}
+local WIDGETS = {
+    ITEM_SELECTOR_LIST = "strimg_background_right.sa_items.list_right_items",
+    REQUESTED_ITEMS_LIST = "sa_items_to_transfer.list_items",
+    LEFT_WAREHOUSE_BTN = "btn_left_warehouse",
+    RIGHT_WAREHOUSE_BTN = "btn_right_warehouse",
+    RIGHT_WAREHOUSE_FIND_TBX = "strimg_background_right.strimg_search_background.tbx_search",
+    SWITCH_BTN = "btn_arrow",
+    STRETCH_BACKGROUND = "strimg_background_right",
+    WAREHOUSE_HEADER = "strimg_background_right.strimg_header_background_frame.lbl_right_warehouse",
+    COMMENT_INPUT = "tbx_comment",
+    AUTO_ACCEPT_CHECKBOX = "cb_auto_accept"
+}
+
+local WidgetHelper = {}
+
+---@param widgetName string
+---@param text string
+---@param tooltip string|nil
+function WidgetHelper.setTextWithTooltip(widgetName, text, tooltip)
+    widget.setText(widgetName, text or "")
+    local wdata = widget.getData(widgetName) or {}
+    wdata.defaultTooltip = tooltip or text or ""
+    widget.setData(widgetName, wdata)
 end
 
-function findFirstAlternativeWarehouse(excludeId, needPublic)
+---@param widgetName string
+---@param newData table
+function WidgetHelper.mergeData(widgetName, newData)
+    local existingData = widget.getData(widgetName) or {}
+    widget.setData(widgetName, sb.jsonMerge(existingData, newData))
+end
+
+---@param storageName string|nil
+---@return boolean
+local function isWorldStorage(storageName)
+    return storageName == CONSTANTS.WORLD_STORAGE_NAME
+end
+
+---@param item WarehouseItem
+---@param query string
+---@return boolean
+local function itemMatchesSearchQuery(item, query)
+    if not query or query == "" then
+        return true
+    end
+
+    local lowerQuery = string.lower(query)
+    local itemName = string.lower(item:getItemName() or "")
+    local itemDescription = string.lower(item:getItemDescription() or "")
+
+    return string.find(itemName, lowerQuery, 1, true) or string.find(itemDescription, lowerQuery, 1, true)
+end
+
+---@param item WarehouseItem
+---@param isWorld boolean
+---@return number
+local function getMaxItemAmount(item, isWorld)
+    return isWorld and CONSTANTS.WORLD_MAX_AMOUNT or item:getItemAmount()
+end
+
+local WarehouseManager = {}
+
+---@param excludeId string
+---@param needPublic boolean
+---@return table|nil
+function WarehouseManager.findAlternative(excludeId, needPublic)
     for id, warehouse in pairs(self.warehouses) do
         if id ~= excludeId and warehouse.isPublic == needPublic then
             return { id = id, name = warehouse.name }
@@ -34,35 +95,200 @@ function findFirstAlternativeWarehouse(excludeId, needPublic)
     return nil
 end
 
-function setWarehouseWidget(widgetName, name)
-    widget.setText(widgetName, name)
-    local wdata = widget.getData(widgetName) or {}
-    wdata.defaultTooltip = name
-    widget.setData(widgetName, wdata)
-end
-function setupWarehouses(warehouses)
-
-    self.warehouses = warehouses
-    if not self.warehouses then
-        pane.dismiss()
-    end
-
-    -- Десериализуем items обратно в объекты WarehouseItem
-    for _, warehouse in pairs(self.warehouses) do
+---@param warehouses table
+function WarehouseManager.deserializeItems(warehouses)
+    for _, warehouse in pairs(warehouses) do
         if warehouse.items then
             warehouse.items = WarehouseItem.deserializeArray(warehouse.items)
         end
     end
-    self.warehouseNames = {}
-    for k, v in pairs(self.warehouses) do
-        self.warehouseNames[tostring(k)] = v.name
+end
+
+---@param warehouses table
+---@return table
+function WarehouseManager.buildNameMap(warehouses)
+    local names = {}
+    for k, v in pairs(warehouses) do
+        names[tostring(k)] = v.name
     end
+    return names
+end
+
+function WarehouseManager.isForbiddenWarehouse(warehouseName)
+    for _, name in ipairs(CONSTANTS.FORBIDDEN_FROM_STORAGE_NAMES) do
+        if warehouseName == name then
+            return true
+        end
+    end
+    return false
+end
+
+---Загружает предметы склада если он пустые
+---Вернет потом через updateWarehouseItems сокетом
+---@param warehouseId string
+function WarehouseManager.loadItemsIfEmpty(warehouseId)
+    local warehouse = self.warehouses[warehouseId]
+    if not warehouse then
+        return sb.logInfo("Warehouse with ID " .. tostring(warehouseId) .. " not found.")
+    end
+
+    local items = warehouse.items
+    if not items or #items == 0 then
+        locker:lock(true)
+        self.socket:emit("storageInterface", "transferRequestModal:requestWarehouseItems", false,
+                { id = warehouseId }, nil, uninit)
+    end
+end
+
+---@param warehouseId string
+---@return Warehouse|nil
+function WarehouseManager.get(warehouseId)
+    return self.warehouses and self.warehouses[warehouseId]
+end
+
+local ItemListManager = {}
+
+---Находит индекс предмета по ID
+---@param items WarehouseItem[]
+---@param itemId any
+---@return number|nil
+function ItemListManager.findIndexById(items, itemId)
+    for i, item in ipairs(items) do
+        if item:getItemId() == itemId then
+            return i
+        end
+    end
+    return nil
+end
+
+---Очищает все списки предметов
+function ItemListManager.clearAll()
+    self.itemSelectorItems = {}
+    self.requestedItems = {}
+    self.itemAmountToRequest = {}
+    widget.clearListItems(WIDGETS.ITEM_SELECTOR_LIST)
+    widget.clearListItems(WIDGETS.REQUESTED_ITEMS_LIST)
+end
+
+---Перемещает предмет из одного списка в другой
+---@param item WarehouseItem
+---@param fromList table
+---@param fromIndex number
+---@param toList table
+---@param fromWidgetPath string
+---@param addToWidgetFunc function
+function ItemListManager.moveItem(item, fromList, fromIndex, toList, fromWidgetPath, addToWidgetFunc)
+    widget.removeListItem(fromWidgetPath, fromIndex - 1)
+    table.remove(fromList, fromIndex)
+    table.insert(toList, item)
+    addToWidgetFunc(item)
+end
+
+---Перемещает все предметы из одного списка в другой
+---@param fromList table
+---@param toList table
+---@param fromWidgetPath string
+---@param addToWidgetFunc function
+function ItemListManager.moveAllItems(fromList, toList, fromWidgetPath, addToWidgetFunc)
+    for _, item in ipairs(fromList) do
+        table.insert(toList, item)
+        addToWidgetFunc(item)
+        widget.removeListItem(fromWidgetPath, 0)
+    end
+end
+
+local DeferredExecutor = {}
+
+---Добавляет функцию в очередь отложенных вызовов
+---@param func function
+function DeferredExecutor.add(func)
+    table.insert(self.deferredCallbacks, func)
+end
+
+---Выполняет все отложенные вызовы
+function DeferredExecutor.processAll()
+    if #self.deferredCallbacks > 0 then
+        local callbacks = self.deferredCallbacks
+        self.deferredCallbacks = {}
+        for _, func in ipairs(callbacks) do
+            func()
+        end
+    end
+end
+
+local AnimationManager = {}
+
+function AnimationManager.updateStretchAnimation()
+    if not self.updateAnimation then
+        return
+    end
+
+    local size = widget.getSize(WIDGETS.STRETCH_BACKGROUND)
+    local paneSize = pane.getSize()
+
+    if size[1] < CONSTANTS.ANIMATION_TARGET_WIDTH then
+        size[1] = size[1] + CONSTANTS.ANIMATION_SPEED
+        widget.setSize(WIDGETS.STRETCH_BACKGROUND, { size[1], paneSize[2] })
+    else
+        self.updateAnimation = false
+    end
+end
+
+
+function init()
+    locker:lock(true)
+
+    self.socket = createSocket("transferRequestModal")
+    self.socket:on("onOpen", setupWarehouses)
+    self.socket:on("close", uninit)
+
+    self.itemSelectorItems = {}
+    self.requestedItems = {}
+    self.itemAmountToRequest = {}
+    self.deferredCallbacks = {}
+    self.searchQuery = ""
+
+    -- Регистрация колбэков
+    widget.registerMemberCallback(WIDGETS.REQUESTED_ITEMS_LIST, "deleteItemFromRequestList", deleteItemFromRequestList)
+    widget.registerMemberCallback(WIDGETS.REQUESTED_ITEMS_LIST, "updateRequestItemAmount", updateRequestItemAmount)
+    widget.registerMemberCallback(WIDGETS.ITEM_SELECTOR_LIST, "addItemToRequestList", addItemToRequestList)
+end
+
+function setupWarehouses(warehouses)
+    self.warehouses = warehouses
+    if not self.warehouses then
+        pane.dismiss()
+        return
+    end
+
+    WarehouseManager.deserializeItems(self.warehouses)
+    self.warehouseNames = WarehouseManager.buildNameMap(self.warehouses)
 
     self.fromWarehouseId = nil
     self.toWarehouseId = nil
 
-    local function onWarehouseSelect(widgetName)
+    setupWarehouseComboboxes()
+    setupSocketHandlers()
+
+    locker:lock(false)
+end
+
+---Настройка комбобоксов для выбора складов
+ function setupWarehouseComboboxes()
+    ---@type ComboboxOptions
+    local comboboxConfig = {
+        offset = CONSTANTS.COMBOBOX_OFFSET,
+        filter = true,
+        closeOnSelect = true
+    }
+
+    local function createWarehouseSelectHandler(widgetName, isSource)
         return function(id, name)
+            -- Восстанавливаем старое имя в список
+            if isSource and WarehouseManager.isForbiddenWarehouse(name) then
+                chat.addMessage("^red;Этот склад нельзя использовать как отправителя^reset;")
+                return
+            end
             local oldData = widget.getData(widgetName)
             if oldData and oldData.warehouseId then
                 local oldName = widget.getText(widgetName)
@@ -71,28 +297,12 @@ function setupWarehouses(warehouses)
                 end
             end
 
-            widget.setText(widgetName, tostring(name))
-            local wdata = widget.getData(widgetName) or {}
-            wdata.defaultTooltip = tostring(name)
-            wdata.warehouseId = id
-            widget.setData(widgetName, wdata)
+            WidgetHelper.setTextWithTooltip(widgetName, tostring(name))
+            WidgetHelper.mergeData(widgetName, { warehouseId = id })
             self.warehouseNames[id] = nil
 
-            if widgetName == "btn_left_warehouse" then
-                self.fromWarehouseId = tostring(id)
-                fillWarehouseItemsIfEmpty(self.fromWarehouseId)
-                openStretchItemSelector()
-                updateItemSelector(self.warehouses[self.fromWarehouseId].items)
-                if not self.toWarehouseId then
-                    local isPublic = self.warehouses[self.fromWarehouseId].isPublic
-                    local targetWarehouse = findFirstAlternativeWarehouse(self.fromWarehouseId, not isPublic)
-
-                    if targetWarehouse then
-                        self.toWarehouseId = targetWarehouse.id
-                        setWarehouseWidget("btn_right_warehouse", targetWarehouse.name)
-                        self.warehouseNames[self.toWarehouseId] = nil
-                    end
-                end
+            if isSource then
+                handleSourceWarehouseSelect(id)
             else
                 self.toWarehouseId = tostring(id)
             end
@@ -103,130 +313,150 @@ function setupWarehouses(warehouses)
         end
     end
 
-    ---@type ComboboxOptions
-    local comboboxConfig = {
-        offset = { 0, -79 },
-        filter = true,
-        closeOnSelect = true
-    }
-
-    self.warehouseLeftSelectCombobox = Combobox:bind("btn_left_warehouse", self.warehouseNames, onWarehouseSelect("btn_left_warehouse"), comboboxConfig)
+    self.warehouseLeftSelectCombobox = Combobox:bind(
+            WIDGETS.LEFT_WAREHOUSE_BTN,
+            self.warehouseNames,
+            createWarehouseSelectHandler(WIDGETS.LEFT_WAREHOUSE_BTN, true),
+            comboboxConfig
+    )
     self.warehouseLeftSelectCombobox.onOpen = function()
         self.warehouseRightSelectCombobox:close()
     end
 
-    self.warehouseRightSelectCombobox = Combobox:bind("btn_right_warehouse", self.warehouseNames, onWarehouseSelect("btn_right_warehouse"), comboboxConfig)
+    self.warehouseRightSelectCombobox = Combobox:bind(
+            WIDGETS.RIGHT_WAREHOUSE_BTN,
+            self.warehouseNames,
+            createWarehouseSelectHandler(WIDGETS.RIGHT_WAREHOUSE_BTN, false),
+            comboboxConfig
+    )
     self.warehouseRightSelectCombobox.onOpen = function()
         self.warehouseLeftSelectCombobox:close()
     end
-    locker:lock(false)
+end
+
+---@param id string
+function handleSourceWarehouseSelect(id)
+    self.fromWarehouseId = tostring(id)
+    WarehouseManager.loadItemsIfEmpty(self.fromWarehouseId)
+    openStretchItemSelector()
+    updateItemSelector(self.warehouses[self.fromWarehouseId].items)
+
+    -- Автоматический выбор целевого склада
+    if not self.toWarehouseId then
+        local isPublic = self.warehouses[self.fromWarehouseId].isPublic
+        local targetWarehouse = WarehouseManager.findAlternative(self.fromWarehouseId, not isPublic)
+
+        if targetWarehouse then
+            self.toWarehouseId = targetWarehouse.id
+            WidgetHelper.setTextWithTooltip(WIDGETS.RIGHT_WAREHOUSE_BTN, targetWarehouse.name)
+            self.warehouseNames[self.toWarehouseId] = nil
+        end
+    end
+end
+
+function setupSocketHandlers()
     self.socket:on("queryStatus", function(status)
         locker:lock(status[1])
     end)
+
     self.socket:on("updateWarehouseItems", function(data)
-        if self.warehouses and self.warehouses[tostring(data.id)] then
-            self.warehouses[tostring(data.id)].items = WarehouseItem.deserializeArray(data.items)
+        local warehouseId = tostring(data.id)
+        local warehouse = WarehouseManager.get(warehouseId)
+
+        if warehouse then
+            warehouse.items = WarehouseItem.deserializeArray(data.items)
+
             if self.fromWarehouseId then
                 openStretchItemSelector()
             end
-            if self.fromWarehouseId == tostring(data.id) then
-                updateItemSelector(self.warehouses[self.fromWarehouseId].items)
+
+            if self.fromWarehouseId == warehouseId then
+                updateItemSelector(warehouse.items)
             end
         end
     end)
 end
 
-function fillWarehouseItemsIfEmpty(warehouseId)
-    local warehouse = self.warehouses[warehouseId]
-    if not warehouse then
-        return sb.logInfo("Warehouse with ID " .. tostring(warehouseId) .. " not found.")
-    end
-    local items = warehouse.items
-    if not items or #items == 0 then
-        locker:lock(true)
-        self.socket:emit("storageInterface", "transferRequestModal:requestWarehouseItems", false, { id = warehouseId }, nil, function()
-            uninit()
-        end) -- Вернёт через событие updateWarehouseItems
-    end
-end
-
 function switchWarehouse()
-    local temp = self.fromWarehouseId
-    self.fromWarehouseId = self.toWarehouseId
-    self.toWarehouseId = temp
+    -- Меняем местами ID складов
+    self.fromWarehouseId, self.toWarehouseId = self.toWarehouseId, self.fromWarehouseId
 
-    local fromWarehouse = self.warehouses[self.fromWarehouseId]
-    local toWarehouse = self.warehouses[self.toWarehouseId]
+    local fromWarehouse = WarehouseManager.get(self.fromWarehouseId)
+    local toWarehouse = WarehouseManager.get(self.toWarehouseId)
 
-    widget.setText("btn_left_warehouse", fromWarehouse and fromWarehouse.name or "")
-    local wdataLeft = widget.getData("btn_left_warehouse")
-    wdataLeft.defaultTooltip = fromWarehouse and fromWarehouse.name or ""
-    widget.setData("btn_left_warehouse", wdataLeft)
-
-    widget.setText("btn_right_warehouse", toWarehouse and toWarehouse.name or "")
-    local wdataRight = widget.getData("btn_right_warehouse")
-    wdataRight.defaultTooltip = toWarehouse and toWarehouse.name or ""
-    widget.setData("btn_right_warehouse", wdataRight)
+    -- Проверка на запрещенный склад
+    if fromWarehouse and WarehouseManager.isForbiddenWarehouse(fromWarehouse.name) then
+        self.fromWarehouseId, self.toWarehouseId = self.toWarehouseId, self.fromWarehouseId
+        chat.addMessage("^red;Этот склад нельзя использовать как отправителя^reset;")
+        return
+    end
+    WidgetHelper.setTextWithTooltip(WIDGETS.LEFT_WAREHOUSE_BTN, fromWarehouse and fromWarehouse.name)
+    WidgetHelper.setTextWithTooltip(WIDGETS.RIGHT_WAREHOUSE_BTN, toWarehouse and toWarehouse.name)
 
     self.warehouseLeftSelectCombobox:close()
     self.warehouseRightSelectCombobox:close()
+
     openStretchItemSelector()
-    fillWarehouseItemsIfEmpty(self.fromWarehouseId)
-    updateItemSelector(self.warehouses[self.fromWarehouseId].items, self.warehouses[self.fromWarehouseId].name == "Мир")
+    WarehouseManager.loadItemsIfEmpty(self.fromWarehouseId)
+
+    local isWorld = fromWarehouse and isWorldStorage(fromWarehouse.name)
+    updateItemSelector(fromWarehouse and fromWarehouse.items, isWorld)
 end
 
--- Если выбран склад отправки и склад приёма, активируем кнопку переключения
 function activateSwitchButton()
-    widget.setButtonEnabled("btn_arrow", self.fromWarehouseId ~= nil and self.toWarehouseId ~= nil)
+    widget.setButtonEnabled(WIDGETS.SWITCH_BTN, self.fromWarehouseId ~= nil and self.toWarehouseId ~= nil)
 end
 
 function updateItemSelector(items)
-    self.itemSelectorItems = {}
-    self.requestedItems = {}
-    self.itemAmountToRequest = {}
-    widget.clearListItems(itemSelectorWidgetPath)
-    widget.clearListItems(requestedItemsWidgetPath)
-    widget.setText("strimg_background_right.strimg_header_background_frame.lbl_right_warehouse", self.warehouses[self.fromWarehouseId].name or "")
+    ItemListManager.clearAll()
+
+    local warehouse = WarehouseManager.get(self.fromWarehouseId)
+    widget.setText(WIDGETS.WAREHOUSE_HEADER, warehouse and warehouse.name or "")
 
     if not items then
         return
     end
+
     for _, item in ipairs(items) do
-        addItemToItemSelector(item)
+        if itemMatchesSearchQuery(item, self.searchQuery) then
+            addItemToItemSelector(item)
+        end
     end
 end
 
 ---@param item WarehouseItem
 function addItemToItemSelector(item)
-    local widgetPath = itemSelectorWidgetPath
-    local itemPath = widget.addListItem(widgetPath)
-    local path = widgetPath .. "." .. itemPath
-    widget.setText(path .. ".btn_select_item", item:getItemName())
-    widget.setData(path .. ".btn_select_item", { defaultTooltip = item:getItemDescription(),
-                                                 itemId = item:getItemId(),
-                                                 isWorld = item:getStorageName() == "Мир",
-    }) -- data for addItemToRequestList
+    local itemPath = widget.addListItem(WIDGETS.ITEM_SELECTOR_LIST)
+    local path = WIDGETS.ITEM_SELECTOR_LIST .. "." .. itemPath
+    local buttonPath = path .. ".btn_select_item"
+
+    widget.setText(buttonPath, item:getItemName())
+    widget.setData(buttonPath, {
+        defaultTooltip = item:getItemDescription(),
+        itemId = item:getItemId(),
+        isWorld = isWorldStorage(item:getStorageName())
+    })
+
     table.insert(self.itemSelectorItems, item)
 end
 
-function addItemToRequestList(widgetName, data)
+function addItemToRequestList(_widgetName, data)
+    -- Shift+клик - добавить все предметы
     if input.keyHeld("LShift") then
-        local defeFunc = function()
+        DeferredExecutor.add(function()
             for _, item in ipairs(self.itemSelectorItems) do
                 table.insert(self.requestedItems, item)
                 self.itemAmountToRequest[item:getItemId()] = 1
-                local isWorld = item:getStorageName() == "Мир"
-                addItemToRequestListWidget(item, isWorld)
-                widget.removeListItem(itemSelectorWidgetPath, 0)
+                addItemToRequestListWidget(item, isWorldStorage(item:getStorageName()))
+                widget.removeListItem(WIDGETS.ITEM_SELECTOR_LIST, 0)
             end
             self.itemSelectorItems = {}
-        end
-        table.insert(self.deferredCallbacks, defeFunc)
+        end)
         return
     end
 
     local itemId = data.itemId
-    local itemIndex = findItemIndexById(self.itemSelectorItems, itemId)
+    local itemIndex = ItemListManager.findIndexById(self.itemSelectorItems, itemId)
 
     if not itemIndex then
         return
@@ -234,47 +464,136 @@ function addItemToRequestList(widgetName, data)
 
     local item = self.itemSelectorItems[itemIndex]
 
-    widget.removeListItem(itemSelectorWidgetPath, itemIndex - 1)
+    widget.removeListItem(WIDGETS.ITEM_SELECTOR_LIST, itemIndex - 1)
     table.remove(self.itemSelectorItems, itemIndex)
     table.insert(self.requestedItems, item)
     self.itemAmountToRequest[itemId] = 1
-    local isWorld = data.isWorld or false
-    addItemToRequestListWidget(item, isWorld)
+
+    addItemToRequestListWidget(item, data.isWorld or false)
 end
 
+---@param item WarehouseItem
+---@param isWorld boolean
 function addItemToRequestListWidget(item, isWorld)
-    -- isWorld - Если есть флаг isWorld, то нужно снять ограничение на количество вводимого предмета. Из мира может быть запрошено любое количество предметов.
-    local itemPath = widget.addListItem(requestedItemsWidgetPath)
-    local basePath = requestedItemsWidgetPath .. "." .. itemPath
+    local itemPath = widget.addListItem(WIDGETS.REQUESTED_ITEMS_LIST)
+    local basePath = WIDGETS.REQUESTED_ITEMS_LIST .. "." .. itemPath
 
-    local itemNamePath = basePath .. ".strimg_item_background.lbl_item_name"
-    local itemAmountPath = basePath .. ".strimg_background_item_amount.lbl_item_amount"
-    local amountInputPath = basePath .. ".strimg_background_item_amount.tbx_item_amount"
-    local deleteButtonPath = basePath .. ".btn_delete_item"
+    local paths = {
+        itemName = basePath .. ".strimg_item_background.lbl_item_name",
+        itemAmount = basePath .. ".strimg_background_item_amount.lbl_item_amount",
+        amountInput = basePath .. ".strimg_background_item_amount.tbx_item_amount",
+        deleteButton = basePath .. ".btn_delete_item"
+    }
 
-    widget.setText(itemNamePath, item:getItemName())
-    widget.setData(itemNamePath, { defaultTooltip = item:getItemDescription() })
+    -- Название и описание
+    widget.setText(paths.itemName, item:getItemName())
+    widget.setData(paths.itemName, { defaultTooltip = item:getItemDescription() })
+
+    -- Количество
     if isWorld then
-        widget.setVisible(itemAmountPath, false)
+        widget.setVisible(paths.itemAmount, false)
     end
-    widget.setText(itemAmountPath, "/ " .. tostring(item:getItemAmount()))
-    local itemAmount
-    if isWorld then
-        itemAmount = 99999 -- Снимаем ограничение на вводимое количество предметов
-    else
-        itemAmount = item:getItemAmount()
+    widget.setText(paths.itemAmount, "/ " .. tostring(item:getItemAmount()))
+
+    -- Поле ввода количества
+    local maxAmount = getMaxItemAmount(item, isWorld)
+    widget.setData(paths.amountInput, {
+        maxAmount = maxAmount,
+        itemId = item:getItemId(),
+        widgetPath = paths.amountInput
+    })
+    widget.setText(paths.amountInput, "1")
+
+    -- Кнопка удаления
+    WidgetHelper.mergeData(paths.deleteButton, { itemId = item:getItemId() })
+end
+
+function deleteItemFromRequestList(_widgetName, data)
+    -- Shift+клик - удалить все предметы
+    if input.keyHeld("LShift") then
+        DeferredExecutor.add(function()
+            for i = #self.requestedItems, 1, -1 do
+                local item = self.requestedItems[i]
+                -- Добавляем только если предмет соответствует поиску
+                if itemMatchesSearchQuery(item, self.searchQuery) then
+                    addItemToItemSelector(item)
+                end
+                widget.removeListItem(WIDGETS.REQUESTED_ITEMS_LIST, 0)
+            end
+            self.requestedItems = {}
+            self.itemAmountToRequest = {}
+        end)
+        return
     end
-    widget.setData(amountInputPath, { maxAmount = itemAmount, itemId = item:getItemId(), widgetPath = amountInputPath }) -- data for updateRequestItemAmount
-    widget.setText(amountInputPath, "1")
-    widget.setData(deleteButtonPath, sb.jsonMerge(widget.getData(deleteButtonPath), { itemId = item:getItemId() }))
+
+    local itemId = data.itemId
+    local itemIndex = ItemListManager.findIndexById(self.requestedItems, itemId)
+
+    if not itemIndex then
+        return
+    end
+
+    local item = self.requestedItems[itemIndex]
+
+    -- Добавляем в селектор только если предмет соответствует поисковому запросу
+    if itemMatchesSearchQuery(item, self.searchQuery) then
+        addItemToItemSelector(item)
+    end
+
+    widget.removeListItem(WIDGETS.REQUESTED_ITEMS_LIST, itemIndex - 1)
+    table.remove(self.requestedItems, itemIndex)
+    self.itemAmountToRequest[itemId] = nil
+end
+
+function findItemInRightWarehouse(widgetName, data)
+    local newQuery = widget.getText(WIDGETS.RIGHT_WAREHOUSE_FIND_TBX)
+    if newQuery == self.searchQuery then
+        return
+    end
+
+    self.searchQuery = newQuery
+    if self.fromWarehouseId then
+        local warehouse = WarehouseManager.get(self.fromWarehouseId)
+        if warehouse and warehouse.items then
+            widget.clearListItems(WIDGETS.ITEM_SELECTOR_LIST)
+            self.itemSelectorItems = {}
+            for _, item in ipairs(warehouse.items) do
+                local itemId = item:getItemId()
+                local inRequestList = ItemListManager.findIndexById(self.requestedItems, itemId)
+
+                if not inRequestList and itemMatchesSearchQuery(item, self.searchQuery) then
+                    addItemToItemSelector(item)
+                end
+            end
+        end
+    end
+end
+
+function updateRequestItemAmount(_, data)
+    local widgetPath = data.widgetPath
+    local itemId = data.itemId
+    local text = widget.getText(widgetPath)
+    local newAmount = tonumber(text)
+    local maxAmount = data.maxAmount or 1
+
+    if not newAmount or text == "" then
+        self.itemAmountToRequest[itemId] = nil
+        return
+    end
+
+    newAmount = math.max(1, math.min(newAmount, maxAmount))
+
+    widget.setText(widgetPath, tostring(newAmount))
+    self.itemAmountToRequest[itemId] = newAmount
 end
 
 function createRequestData()
     local transferRequest = TransferRequest.new()
     transferRequest:setSourceStorageId(tonumber(self.fromWarehouseId))
     transferRequest:setRequestStorageId(tonumber(self.toWarehouseId))
-    transferRequest:setComment(widget.getText("tbx_comment"))
-    transferRequest:setAutoAccept(widget.getChecked("cb_auto_accept") or false)
+    transferRequest:setComment(widget.getText(WIDGETS.COMMENT_INPUT))
+    transferRequest:setAutoAccept(widget.getChecked(WIDGETS.AUTO_ACCEPT_CHECKBOX) or false)
+
     for itemId, amount in pairs(self.itemAmountToRequest) do
         local requestItem = TransferRequestItem.new({
             item = itemId,
@@ -282,6 +601,7 @@ function createRequestData()
         })
         transferRequest:addItem(requestItem)
     end
+
     return transferRequest
 end
 
@@ -289,95 +609,33 @@ function submitRequest()
     if not self.fromWarehouseId or not self.toWarehouseId then
         return
     end
+
     local requestData = createRequestData()
+
     self.socket:emit("storageInterface", "transferRequestModal:lockInterface", true, { locked = true })
     locker:lock(true)
-    promises:add(world.sendEntityMessage(0, "warehouse:transfer_request", requestData:serialize()), function(response)
-        self.socket:emit("storageInterface", "transferRequestModal:successTransfer", false, { id = self.fromWarehouseId, force = true }, nil, function()
-        end)
-        chat.addMessage("Запрос на передачу успешно отправлен.")
-        uninit()
-    end, function(error)
-        chat.addMessage("Ошибка при отправке запроса на передачу: " .. tostring(error))
-        uninit()
-    end)
-end
 
-function updateRequestItemAmount(_, data)
-    local widgetPath = data.widgetPath
-    local itemId = data.itemId
-    local newAmount = tonumber(widget.getText(widgetPath)) or 1
-    local maxAmount = data.maxAmount or 1
-    if newAmount < 1 then
-        newAmount = 1
-    elseif newAmount > maxAmount then
-        newAmount = maxAmount
-    end
-
-    widget.setText(widgetPath, tostring(newAmount))
-    self.itemAmountToRequest[itemId] = newAmount
-end
-
-function findItemIndexById(items, itemId)
-    for i, item in ipairs(items) do
-        if item:getItemId() == itemId then
-            return i
-        end
-    end
-    return nil
-end
-
-function deleteItemFromRequestList(widgetName, data)
-    if input.keyHeld("LShift") then
-        -- Удаляем все элементы из списка запросов
-        local deferFunc = function()
-            -- Делаем это в отложенном вызове, так как если удалить кнопку во время работы её колбэка, то возникает ошибка доступа к памяти
-            for i = #self.requestedItems, 1, -1 do
-                local item = self.requestedItems[i]
-                addItemToItemSelector(item)
-                widget.removeListItem(requestedItemsWidgetPath, 0)
+    promises:add(
+            world.sendEntityMessage(0, "warehouse:transfer_request", requestData:serialize()),
+            function(_)
+                self.socket:emit("storageInterface", "transferRequestModal:successTransfer", false,
+                        { id = self.fromWarehouseId, force = true }, nil, function()
+                        end)
+                chat.addMessage("Запрос на передачу успешно отправлен.")
+                uninit()
+            end,
+            function(error)
+                chat.addMessage("Ошибка при отправке запроса на передачу: " .. tostring(error))
+                uninit()
             end
-            self.requestedItems = {}
-            self.itemAmountToRequest = {}
-        end
-        table.insert(self.deferredCallbacks, deferFunc)
-        return
-    end
-
-    local itemId = data.itemId
-    local itemIndex = findItemIndexById(self.requestedItems, itemId)
-
-    if not itemIndex then
-        return
-    end
-
-    local item = self.requestedItems[itemIndex]
-    addItemToItemSelector(item)
-    widget.removeListItem(requestedItemsWidgetPath, itemIndex - 1)
-    table.remove(self.requestedItems, itemIndex)
-    self.itemAmountToRequest[itemId] = nil
+    )
 end
 
-function update(dt)
+function update(_)
     self.socket:update()
     promises:update()
-    if self.updateAnimation then
-        local size = widget.getSize("strimg_background_right")
-        local paneSize = pane.getSize()
-        if size[1] < 100 then
-            size[1] = size[1] + 2
-            widget.setSize("strimg_background_right", { size[1], paneSize[2] })
-        else
-            self.updateAnimation = false
-        end
-    end
-    if #self.deferredCallbacks > 0 then
-        local callbacks = self.deferredCallbacks
-        self.deferredCallbacks = {}
-        for _, func in ipairs(callbacks) do
-            func()
-        end
-    end
+    AnimationManager.updateStretchAnimation()
+    DeferredExecutor.processAll()
 end
 
 function createTooltip(screenPosition)
@@ -395,11 +653,14 @@ function openStretchItemSelector()
     if self.stretchOpened then
         return
     end
+
     local paneSize = pane.getSize()
-    pane.setSize({ paneSize[1] + 100, paneSize[2] })
-    widget.setVisible("strimg_background_right", true)
-    widget.setPosition("strimg_background_right", { paneSize[1], 0 })
-    widget.setSize("strimg_background_right", { 0, paneSize[2] })
+    pane.setSize({ paneSize[1] + CONSTANTS.STRETCH_PANEL_WIDTH, paneSize[2] })
+
+    widget.setVisible(WIDGETS.STRETCH_BACKGROUND, true)
+    widget.setPosition(WIDGETS.STRETCH_BACKGROUND, { paneSize[1], 0 })
+    widget.setSize(WIDGETS.STRETCH_BACKGROUND, { 0, paneSize[2] })
+
     self.updateAnimation = true
     self.stretchOpened = true
 end
@@ -409,3 +670,4 @@ function uninit()
     self.socket:close()
     pane.dismiss()
 end
+
