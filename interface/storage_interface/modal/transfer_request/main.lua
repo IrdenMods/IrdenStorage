@@ -31,7 +31,7 @@ local WIDGETS = {
     STRETCH_BACKGROUND = "strimg_background_right",
     WAREHOUSE_HEADER = "strimg_background_right.strimg_header_background_frame.lbl_right_warehouse",
     COMMENT_INPUT = "tbx_comment",
-    AUTO_ACCEPT_CHECKBOX = "cb_auto_accept"
+    AUTO_ACCEPT_CHECKBOX = "chk_auto_accept"
 }
 
 local WidgetHelper = {}
@@ -248,6 +248,7 @@ function init()
     self.searchQuery = ""
 
     -- Регистрация колбэков
+    widget.setVisible(WIDGETS.AUTO_ACCEPT_CHECKBOX, true and player.isAdmin() or false) -- Только для админов пока что
     widget.registerMemberCallback(WIDGETS.REQUESTED_ITEMS_LIST, "deleteItemFromRequestList", deleteItemFromRequestList)
     widget.registerMemberCallback(WIDGETS.REQUESTED_ITEMS_LIST, "updateRequestItemAmount", updateRequestItemAmount)
     widget.registerMemberCallback(WIDGETS.ITEM_SELECTOR_LIST, "addItemToRequestList", addItemToRequestList)

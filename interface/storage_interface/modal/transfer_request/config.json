@@ -120,26 +120,6 @@
               16
             ],
             "listTemplate": {
-//              "btn_select_item": {
-//                "type": "button",
-//                "base": "/interface/storage_interface/buttons/simple_button_long/button.png:base?scalenearest=1.5;1",
-//                "hover": "/interface/storage_interface/buttons/simple_button_long/button.png:hover?scalenearest=1.5;1",
-//                "pressed": "/interface/storage_interface/buttons/simple_button_long/button.png:selected?scalenearest=1.5;1",
-//                "callback": "null",
-//                "pressedOffset": [
-//                  0,
-//                  0
-//                ],
-//                "position": [
-//                  12,
-//                  0
-//                ],
-//                "hint": "Выбрать предмет...",
-//                "zlevel": 2,
-//                "data": {
-//                  "defaultTooltip": "^Gray;Выбрать предмет из хранилища"
-//                }
-//              },
               "strimg_item_background": {
                 "type": "imageStretch",
                 "position": [
@@ -296,6 +276,26 @@
       "textAlign": "left",
       "hint": "Комментарий...",
       "maxWidth": 210
+    },
+    "chk_auto_accept" : {
+      "type" : "button",
+      "callback" : "null",
+      "caption" : "Авто-принятие",
+      "checked": false,
+      "checkable": true,
+      "visible": false,
+      "position": [
+        0,
+        0
+      ],
+      "size": [
+        80,
+        14
+      ],
+      "base": "/interface/storage_interface/buttons/simple_button_long/button.png:base",
+      "hover": "/interface/storage_interface/buttons/simple_button_long/button.png:hover",
+      "baseImageChecked": "/interface/storage_interface/buttons/simple_button_long/button.png:selected",
+      "hoverImageChecked": "/interface/storage_interface/buttons/simple_button_long/button.png:selectedhover"
     },
     "btn_send_request": {
       "type": "button",
