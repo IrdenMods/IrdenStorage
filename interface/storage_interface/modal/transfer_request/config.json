@@ -275,7 +275,15 @@
       "maxChars": 64,
       "textAlign": "left",
       "hint": "Комментарий...",
-      "maxWidth": 210
+      "maxWidth": 202
+    },
+    "btn_clear_comment": {
+      "type": "button",
+      "base": "/interface/storage_interface/buttons/smallx/smallx.png:base",
+      "hover": "/interface/storage_interface/buttons/smallx/smallx.png:hover",
+      "position": [212, 23],
+      "zlevel": 2,
+      "callback": "clearComment"
     },
     "chk_auto_accept" : {
       "type" : "button",
@@ -457,7 +465,15 @@
               "maxChars": 32,
               "textAlign": "left",
               "hint": "Поиск...",
-              "maxWidth": 92
+              "maxWidth": 85
+            },
+            "btn_clear_search": {
+              "type": "button",
+              "base": "/interface/storage_interface/buttons/smallx/smallx.png:base",
+              "hover": "/interface/storage_interface/buttons/smallx/smallx.png:hover",
+              "position": [91, 5],
+              "zlevel": 3,
+              "callback": "clearItemInRightWarehouse"
             }
           }
         }
@@ -473,7 +489,9 @@
     "selectWarehouse",
     "switchWarehouse",
     "submitRequest",
+    "clearComment",
     "findItemInRightWarehouse",
+    "clearItemInRightWarehouse",
     //Combobox specific callbacks
     "comboboxSelect",
     "comboboxClick",

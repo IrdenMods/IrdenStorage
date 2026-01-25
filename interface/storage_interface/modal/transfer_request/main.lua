@@ -508,6 +508,11 @@ function addItemToRequestListWidget(item, isWorld)
     WidgetHelper.mergeData(paths.deleteButton, { itemId = item:getItemId() })
 end
 
+function clearComment(widgetName, data)
+    widget.setText(WIDGETS.COMMENT_INPUT, "")
+    widget.focus(WIDGETS.COMMENT_INPUT)
+end
+
 function deleteItemFromRequestList(_widgetName, data)
     -- Shift+клик - удалить все предметы
     if input.keyHeld("LShift") then
@@ -567,6 +572,12 @@ function findItemInRightWarehouse(widgetName, data)
             end
         end
     end
+end
+
+function clearItemInRightWarehouse(widgetName, data)
+    widget.setText(WIDGETS.RIGHT_WAREHOUSE_FIND_TBX, "")
+    findItemInRightWarehouse()
+    widget.focus(WIDGETS.RIGHT_WAREHOUSE_FIND_TBX)
 end
 
 function updateRequestItemAmount(_, data)
