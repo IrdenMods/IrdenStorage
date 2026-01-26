@@ -127,7 +127,7 @@
                   0
                 ],
                 "size": [
-                  138,
+                  130,
                   15
                 ],
                 "zlevel": 1,
@@ -156,7 +156,7 @@
               "strimg_background_item_amount": {
                 "type": "imageStretch",
                 "position": [
-                  140,
+                  132,
                   0
                 ],
                 "size": [
@@ -206,6 +206,46 @@
                   }
                 }
               },
+              "strimg_background_item_amount_buttons": {
+                "type": "imageStretch",
+                "position": [
+                  182,
+                  0
+                ],
+                "size": [
+                  11,
+                  15
+                ],
+                "zlevel": 1,
+                "direction": "horizontal",
+                "stretchSet": {
+                  "type": "stretch",
+                  "begin": "/interface/storage_interface/stretch/frame/begin.png",
+                  "inner": "/interface/storage_interface/stretch/frame/inner.png",
+                  "end": "/interface/storage_interface/stretch/frame/end.png"
+                },
+                "children": {
+                  "btn_item_amount_inc": {
+                    "type": "button",
+                    "position": [
+                      3, 8
+                    ],
+                    "base": "/interface/storage_interface/buttons/spinners/up.png:base",
+                    "hover": "/interface/storage_interface/buttons/spinners/up.png:hover",
+                    "callback": "increaseItemAmount"
+                  },
+                  "btn_item_amount_dec": {
+                    "type": "button",
+                    "position": [
+                      3, 2
+                    ],
+                    "disabled": true,
+                    "base": "/interface/storage_interface/buttons/spinners/down.png:base",
+                    "hover": "/interface/storage_interface/buttons/spinners/down.png:hover",
+                    "callback": "decreaseItemAmount"
+                  }
+                }
+              },
               "btn_delete_item": {
                 "type": "button",
                 "base": "/interface/storage_interface/buttons/simple_button_small/delete.png:base",
@@ -217,7 +257,7 @@
                   0
                 ],
                 "position": [
-                  190,
+                  193,
                   0
                 ],
                 "zlevel": 2,

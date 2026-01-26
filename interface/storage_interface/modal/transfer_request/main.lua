@@ -252,6 +252,8 @@ function init()
     widget.registerMemberCallback(WIDGETS.REQUESTED_ITEMS_LIST, "deleteItemFromRequestList", deleteItemFromRequestList)
     widget.registerMemberCallback(WIDGETS.REQUESTED_ITEMS_LIST, "updateRequestItemAmount", updateRequestItemAmount)
     widget.registerMemberCallback(WIDGETS.ITEM_SELECTOR_LIST, "addItemToRequestList", addItemToRequestList)
+    widget.registerMemberCallback(WIDGETS.REQUESTED_ITEMS_LIST, "increaseItemAmount", increaseItemAmount)
+    widget.registerMemberCallback(WIDGETS.REQUESTED_ITEMS_LIST, "decreaseItemAmount", decreaseItemAmount)
 end
 
 function setupWarehouses(warehouses)
@@ -482,7 +484,9 @@ function addItemToRequestListWidget(item, isWorld)
         itemName = basePath .. ".strimg_item_background.lbl_item_name",
         itemAmount = basePath .. ".strimg_background_item_amount.lbl_item_amount",
         amountInput = basePath .. ".strimg_background_item_amount.tbx_item_amount",
-        deleteButton = basePath .. ".btn_delete_item"
+        deleteButton = basePath .. ".btn_delete_item",
+        amountIncreaseButton = basePath .. ".strimg_background_item_amount_buttons.btn_item_amount_inc",
+        amountDecreaseButton = basePath .. ".strimg_background_item_amount_buttons.btn_item_amount_dec"
     }
 
     -- Название и описание
@@ -497,15 +501,21 @@ function addItemToRequestListWidget(item, isWorld)
 
     -- Поле ввода количества
     local maxAmount = getMaxItemAmount(item, isWorld)
-    widget.setData(paths.amountInput, {
+    local itemData = {
         maxAmount = maxAmount,
         itemId = item:getItemId(),
         widgetPath = paths.amountInput
-    })
+    }
+
+    widget.setData(paths.amountInput, itemData)
     widget.setText(paths.amountInput, "1")
 
     -- Кнопка удаления
     WidgetHelper.mergeData(paths.deleteButton, { itemId = item:getItemId() })
+
+    -- Кнопки изменения количества предмета
+    WidgetHelper.mergeData(paths.amountIncreaseButton, itemData)
+    WidgetHelper.mergeData(paths.amountDecreaseButton, itemData)
 end
 
 function clearComment(widgetName, data)
@@ -594,6 +604,38 @@ function updateRequestItemAmount(_, data)
 
     newAmount = math.max(1, math.min(newAmount, maxAmount))
 
+    widget.setText(widgetPath, tostring(newAmount))
+    self.itemAmountToRequest[itemId] = newAmount
+
+
+    -- Выставить соответствующим клавишам статус disabled
+    local increaseButton = string.gsub(widgetPath, ".strimg_background_item_amount.tbx_item_amount", ".strimg_background_item_amount_buttons.btn_item_amount_inc")
+    local decreaseButton = string.gsub(widgetPath, ".strimg_background_item_amount.tbx_item_amount", ".strimg_background_item_amount_buttons.btn_item_amount_dec")
+    
+    widget.setButtonEnabled(increaseButton, newAmount ~= maxAmount)
+    widget.setButtonEnabled(decreaseButton, newAmount ~= 1)
+end
+
+function increaseItemAmount(_, data)
+    local widgetPath = data.widgetPath
+    local itemId = data.itemId
+    local text = widget.getText(widgetPath)
+    local amount = tonumber(text) or 0
+    local maxAmount = data.maxAmount or 1
+
+    local newAmount = math.min(amount + 1, maxAmount)
+    widget.setText(widgetPath, tostring(newAmount))
+    self.itemAmountToRequest[itemId] = newAmount
+end
+
+function decreaseItemAmount(_, data)
+    local widgetPath = data.widgetPath
+    local itemId = data.itemId
+    local text = widget.getText(widgetPath)
+    local amount = tonumber(text) or 0
+    local maxAmount = data.maxAmount or 1
+
+    local newAmount = math.max(amount - 1, 1)
     widget.setText(widgetPath, tostring(newAmount))
     self.itemAmountToRequest[itemId] = newAmount
 end
