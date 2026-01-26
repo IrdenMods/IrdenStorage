@@ -257,11 +257,15 @@ function init()
     initWarehouses()
 end
 
-function initWarehouses()
+function refreshWarehouses()
+    initWarehouses(true)
+end
+
+function initWarehouses(refresh)
     locker:lock(true)
 
     promises:add(
-        world.sendEntityMessage(0, "warehouses:request", nil),
+        world.sendEntityMessage(0, "warehouses:request", refresh),
         function(warehouses)
             populateWarehousesButtons(warehouses)
             locker:lock(false)

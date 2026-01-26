@@ -220,11 +220,31 @@
           }
         }
       }
+    },
+    "btn_refresh_warehouses": {
+      "type": "button",
+      "callback": "refreshWarehouses",
+      "base": "/interface/storage_interface/buttons/simple_button_small/refresh.png:base",
+      "hover": "/interface/storage_interface/buttons/simple_button_small/refresh.png:hover",
+      "pressed": "/interface/storage_interface/buttons/simple_button_small/refresh.png:selected",
+      "pressedOffset": [
+        0,
+        0
+      ],
+      "position": [
+        3,
+        13
+      ],
+      "zlevel": 2,
+      "data": {
+        "defaultTooltip": "^Gray;Сбросить кеш складов если не отображается нужный склад"
+      }
     }
   },
   "scriptWidgetCallbacks": [
     "selectCategory",
     "getWarehouse",
+    "refreshWarehouses",
     "showItemDescription",
     "createTransferRequest"
   ],
