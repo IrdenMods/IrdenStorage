@@ -487,7 +487,7 @@ function addItemToRequestListWidget(item, isWorld)
 
     -- Название и описание
     widget.setText(paths.itemName, item:getItemName())
-    widget.setData(paths.itemName, { defaultTooltip = item:getItemDescription() })
+    widget.setData(basePath .. "." .. "strimg_item_background", { defaultTooltip = item:getItemDescription() })
 
     -- Количество
     if isWorld then

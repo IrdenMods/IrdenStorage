@@ -148,7 +148,8 @@
                     "zlevel": 2,
                     "fontSize": 8,
                     "hAnchor": "left",
-                    "value": "Предмет"
+                    "value": "Предмет",
+                    "mouseTransparent": true
                   }
                 }
               },
