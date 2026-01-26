@@ -127,7 +127,7 @@
                   0
                 ],
                 "size": [
-                  138,
+                  130,
                   15
                 ],
                 "zlevel": 1,
@@ -148,14 +148,15 @@
                     "zlevel": 2,
                     "fontSize": 8,
                     "hAnchor": "left",
-                    "value": "Предмет"
+                    "value": "Предмет",
+                    "mouseTransparent": true
                   }
                 }
               },
               "strimg_background_item_amount": {
                 "type": "imageStretch",
                 "position": [
-                  140,
+                  132,
                   0
                 ],
                 "size": [
@@ -205,6 +206,46 @@
                   }
                 }
               },
+              "strimg_background_item_amount_buttons": {
+                "type": "imageStretch",
+                "position": [
+                  182,
+                  0
+                ],
+                "size": [
+                  11,
+                  15
+                ],
+                "zlevel": 1,
+                "direction": "horizontal",
+                "stretchSet": {
+                  "type": "stretch",
+                  "begin": "/interface/storage_interface/stretch/frame/begin.png",
+                  "inner": "/interface/storage_interface/stretch/frame/inner.png",
+                  "end": "/interface/storage_interface/stretch/frame/end.png"
+                },
+                "children": {
+                  "btn_item_amount_inc": {
+                    "type": "button",
+                    "position": [
+                      3, 8
+                    ],
+                    "base": "/interface/storage_interface/buttons/spinners/up.png:base",
+                    "hover": "/interface/storage_interface/buttons/spinners/up.png:hover",
+                    "callback": "increaseItemAmount"
+                  },
+                  "btn_item_amount_dec": {
+                    "type": "button",
+                    "position": [
+                      3, 2
+                    ],
+                    "disabled": true,
+                    "base": "/interface/storage_interface/buttons/spinners/down.png:base",
+                    "hover": "/interface/storage_interface/buttons/spinners/down.png:hover",
+                    "callback": "decreaseItemAmount"
+                  }
+                }
+              },
               "btn_delete_item": {
                 "type": "button",
                 "base": "/interface/storage_interface/buttons/simple_button_small/delete.png:base",
@@ -216,7 +257,7 @@
                   0
                 ],
                 "position": [
-                  190,
+                  193,
                   0
                 ],
                 "zlevel": 2,
@@ -240,7 +281,7 @@
       ],
       "position": [
         214,
-        198
+        197
       ],
       "zlevel": 1
     },
@@ -265,7 +306,7 @@
       "type": "textbox",
       "callback": "null",
       "rect": [
-        8,
+        9,
         21,
         221,
         33
@@ -275,7 +316,15 @@
       "maxChars": 64,
       "textAlign": "left",
       "hint": "Комментарий...",
-      "maxWidth": 210
+      "maxWidth": 202
+    },
+    "btn_clear_comment": {
+      "type": "button",
+      "base": "/interface/storage_interface/buttons/smallx/smallx.png:base",
+      "hover": "/interface/storage_interface/buttons/smallx/smallx.png:hover",
+      "position": [212, 23],
+      "zlevel": 2,
+      "callback": "clearComment"
     },
     "chk_auto_accept" : {
       "type" : "button",
@@ -361,7 +410,7 @@
               "type": "label",
               "position": [
                 50,
-                3
+                2
               ],
               "zlevel": 2,
               "fontSize": 8,
@@ -457,7 +506,15 @@
               "maxChars": 32,
               "textAlign": "left",
               "hint": "Поиск...",
-              "maxWidth": 92
+              "maxWidth": 85
+            },
+            "btn_clear_search": {
+              "type": "button",
+              "base": "/interface/storage_interface/buttons/smallx/smallx.png:base",
+              "hover": "/interface/storage_interface/buttons/smallx/smallx.png:hover",
+              "position": [91, 5],
+              "zlevel": 3,
+              "callback": "clearItemInRightWarehouse"
             }
           }
         }
@@ -473,7 +530,9 @@
     "selectWarehouse",
     "switchWarehouse",
     "submitRequest",
+    "clearComment",
     "findItemInRightWarehouse",
+    "clearItemInRightWarehouse",
     //Combobox specific callbacks
     "comboboxSelect",
     "comboboxClick",

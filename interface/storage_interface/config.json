@@ -83,11 +83,11 @@
     "lbl_item": {
       "type": "label",
       "position": [
-        200,
+        190,
         191
       ],
       "zlevel": 1,
-      "fontSize": 16,
+      "fontSize": 14,
       "value": "^Gray;Предмет"
     },
     "img_money_icon": {
