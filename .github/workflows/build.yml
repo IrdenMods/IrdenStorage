@@ -1,0 +1,53 @@
+name: Generate Archive and Create Release
+
+on:
+  push:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v2
+
+      - name: Pak the repository
+        run: |
+          .github/tools/asset_packer.exe . -c .github/tools/packing.config IrdenStorageInterface.pak
+
+      - name: Get version
+        id: extract_version
+        run: echo "::set-output name=version::$(jq -r '.version' _metadata)"
+
+      - name: 'Create GitHub Release'
+        uses: softprops/action-gh-release@v1
+        with:
+          body_path: CHANGELOG.txt
+          files: IrdenStorageInterface.pak
+          tag_name: v${{ steps.extract_version.outputs.version }}
+          name: Release V${{ steps.extract_version.outputs.version }}
+
+      - name: Get changelog content
+        id: read_file
+        uses: andstor/file-reader-action@v1
+        with:
+          path: "CHANGELOG.txt"
+
+      - name: Upload mod to Google Drive
+        uses: logickoder/google-drive-upload@main
+        with:
+          credentials: ${{ secrets.GCP_CREDENTIAL }}
+          filename: IrdenStorageInterface.pak
+          folderId: ${{ secrets.DRIVE_FOLDER_ID }}
+          overwrite: "true"
+
+      - name: Discord Webhook Action
+        uses: tsickert/discord-webhook@v6.0.0
+        with:
+          webhook-url: ${{ secrets.WEBHOOK_URL }}
+          filename: IrdenStorageInterface.pak
+          content: "<@&${{ vars.ROLE_MENTION }}> Irden Storage Interface V${{ steps.extract_version.outputs.version }}\n${{ steps.read_file.outputs.contents }}"
+
+
+
+        

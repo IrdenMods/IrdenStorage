@@ -2,6 +2,7 @@ require("/interface/storage_interface/struct/warehouse_item_struct.lua")
 require("/interface/storage_interface/struct/transfer_request_struct.lua")
 require("/scripts/messageutil.lua")
 require("/scripts/polling/messageSocket.lua")
+require("/interface/storage_interface/scripts/utf8.lua")
 
 --- Чтобы идейка чувствовала себя комфортно
 ---@class Warehouse
@@ -67,10 +68,10 @@ local function itemMatchesSearchQuery(item, query)
         return true
     end
 
-    local lowerQuery = string.lower(query)
-    local itemName = string.lower(item:getItemName() or "")
-    local itemDescription = string.lower(item:getItemDescription() or "")
-
+    local lowerQuery = utf8.lower(query)
+    local itemName = utf8.lower(item:getItemName() or "")
+    local itemDescription = utf8.lower(item:getItemDescription() or "")
+    sb.logInfo("Searching for '" .. lowerQuery .. "' in item '" .. itemName .. "'")
     return string.find(itemName, lowerQuery, 1, true) or string.find(itemDescription, lowerQuery, 1, true)
 end
 
@@ -380,6 +381,11 @@ function setupSocketHandlers()
 end
 
 function switchWarehouse()
+    local oldFromName = widget.getText(WIDGETS.LEFT_WAREHOUSE_BTN)
+    local oldToName = widget.getText(WIDGETS.RIGHT_WAREHOUSE_BTN)
+    local oldFromId = self.fromWarehouseId
+    local oldToId = self.toWarehouseId
+
     -- Меняем местами ID складов
     self.fromWarehouseId, self.toWarehouseId = self.toWarehouseId, self.fromWarehouseId
 
@@ -392,9 +398,28 @@ function switchWarehouse()
         chat.addMessage("^red;Этот склад нельзя использовать как отправителя^reset;")
         return
     end
+
+    if oldFromId and oldFromName and oldFromName ~= "" then
+        self.warehouseNames[oldFromId] = oldFromName
+    end
+    if oldToId and oldToName and oldToName ~= "" then
+        self.warehouseNames[oldToId] = oldToName
+    end
+
+    if self.fromWarehouseId then
+        self.warehouseNames[self.fromWarehouseId] = nil
+    end
+    if self.toWarehouseId then
+        self.warehouseNames[self.toWarehouseId] = nil
+    end
+
     WidgetHelper.setTextWithTooltip(WIDGETS.LEFT_WAREHOUSE_BTN, fromWarehouse and fromWarehouse.name)
     WidgetHelper.setTextWithTooltip(WIDGETS.RIGHT_WAREHOUSE_BTN, toWarehouse and toWarehouse.name)
+    WidgetHelper.mergeData(WIDGETS.LEFT_WAREHOUSE_BTN, { warehouseId = self.fromWarehouseId })
+    WidgetHelper.mergeData(WIDGETS.RIGHT_WAREHOUSE_BTN, { warehouseId = self.toWarehouseId })
 
+    self.warehouseLeftSelectCombobox:updateValues(self.warehouseNames)
+    self.warehouseRightSelectCombobox:updateValues(self.warehouseNames)
     self.warehouseLeftSelectCombobox:close()
     self.warehouseRightSelectCombobox:close()
 
