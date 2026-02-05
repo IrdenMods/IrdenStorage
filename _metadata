@@ -3,6 +3,6 @@
   "description": "Мод добавляет в игру управление складами Ирдена.",
   "friendlyName": "Склады Ирдена",
   "name": "IrdenStorage",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "priority": 1000
 }
