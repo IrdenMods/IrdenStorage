@@ -71,7 +71,6 @@ local function itemMatchesSearchQuery(item, query)
     local lowerQuery = utf8.lower(query)
     local itemName = utf8.lower(item:getItemName() or "")
     local itemDescription = utf8.lower(item:getItemDescription() or "")
-    sb.logInfo("Searching for '" .. lowerQuery .. "' in item '" .. itemName .. "'")
     return string.find(itemName, lowerQuery, 1, true) or string.find(itemDescription, lowerQuery, 1, true)
 end
 
