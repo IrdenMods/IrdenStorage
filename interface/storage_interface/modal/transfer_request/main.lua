@@ -540,6 +540,9 @@ function addItemToRequestListWidget(item, isWorld)
     -- Кнопки изменения количества предмета
     WidgetHelper.mergeData(paths.amountIncreaseButton, itemData)
     WidgetHelper.mergeData(paths.amountDecreaseButton, itemData)
+
+    -- Очистить поле поиска предметов
+    clearItemInRightWarehouse()
 end
 
 function clearComment(widgetName, data)
