@@ -54,7 +54,7 @@ function WarehouseItem:getItemAmount()
     return self.item_amount
 end
 function WarehouseItem:getItemDescription()
-    return self.item_description
+    return self.item_description or ""
 end
 function WarehouseItem:getCategoryName()
     return self.category_name

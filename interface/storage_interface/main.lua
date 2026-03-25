@@ -293,6 +293,7 @@ function populateItemsInCategory(warehouseId, categoryName)
     widget.clearListItems(WIDGETS.ITEMS_LIST_ITEMS)
     widget.registerMemberCallback(WIDGETS.ITEMS_LIST_ITEMS, "showItemDescription", showItemDescription)
 
+    ---@type WarehouseItem[]
     local categoryItems = self.warehouses[warehouseId][categoryName].items
 
     for _, item in pairs(categoryItems) do
@@ -306,11 +307,13 @@ function populateItemsInCategory(warehouseId, categoryName)
 
         -- Название
         widget.setText(basePath .. ".lbl_item_name", item:getItemName())
+        widget.setData(basePath .. ".lbl_item_name", { defaultTooltip = string.sub(item:getItemDescription(), 1, 100) .. "..." })
 
         -- Описание
         widget.setData(basePath .. ".btn_item_description", {
             description = item:getItemDescription(),
-            name = item:getItemName()
+            name = item:getItemName(),
+            defaultTooltip = "^gray; Описание предмета^reset;"
         })
 
         -- Стоимость
