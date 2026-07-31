@@ -250,6 +250,6 @@
   ],
   "scripts": [
     "/interface/storage_interface/main.lua",
-    "/interface/storage_interface/locker/locker.lua"
+    "/scripts/interface_locker/locker.lua"
   ]
 }

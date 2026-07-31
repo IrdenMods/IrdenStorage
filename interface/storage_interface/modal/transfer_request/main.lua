@@ -696,7 +696,7 @@ function submitRequest()
     locker:lock(true)
 
     promises:add(
-            world.sendEntityMessage(0, "warehouse:transfer_request", requestData:serialize()),
+            world.sendEntityMessage("server", "warehouse:transfer_request", requestData:serialize()),
             function(_)
                 self.socket:emit("storageInterface", "transferRequestModal:successTransfer", false,
                         { id = self.fromWarehouseId, force = true }, nil, function()

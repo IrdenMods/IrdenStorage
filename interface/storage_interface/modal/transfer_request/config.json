@@ -524,7 +524,7 @@
   "scripts": [
     "/interface/storage_interface/modal/transfer_request/main.lua",
     "/interface/storage_interface/combobox/combobox.class.lua",
-    "/interface/storage_interface/locker/locker.lua"
+    "/scripts/interface_locker/locker.lua"
   ],
   "scriptWidgetCallbacks": [
     "selectWarehouse",

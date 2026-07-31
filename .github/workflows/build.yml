@@ -56,7 +56,7 @@ jobs:
       - name: 'Create GitHub Release'
         uses: softprops/action-gh-release@v1
         with:
-          body_path: CHANGELOG.txt
+          body_path: CHANGELOG.md
           files: IrdenStorageInterface.pak
           tag_name: v${{ steps.extract_version.outputs.version }}
           name: Release V${{ steps.extract_version.outputs.version }}
@@ -65,7 +65,7 @@ jobs:
         id: read_file
         uses: andstor/file-reader-action@v1
         with:
-          path: "CHANGELOG.txt"
+          path: "CHANGELOG.md"
 
       - name: Upload mod to Google Drive
         uses: logickoder/google-drive-upload@main

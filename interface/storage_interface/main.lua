@@ -142,7 +142,7 @@ function WarehouseManager.requestItems(warehouseId, updateOnly, forceUpdate)
     warehouseId = tonumber(warehouseId)
 
     promises:add(
-        world.sendEntityMessage(0, "warehouse:request", warehouseId),
+        world.sendEntityMessage("server", "warehouse:request", warehouseId),
         function(warehouse)
             WarehouseManager.putIfAbsent(warehouseId, warehouse, forceUpdate)
 
@@ -203,7 +203,7 @@ local function setupSocketHandlers()
         local forceUpdate = data.force
 
         promises:add(
-            world.sendEntityMessage(0, "warehouse:request", warehouseId),
+            world.sendEntityMessage("server", "warehouse:request", warehouseId),
             function(warehouse)
                 WarehouseManager.putIfAbsent(warehouseId, warehouse, forceUpdate)
 
@@ -265,7 +265,7 @@ function initWarehouses(refresh)
     locker:lock(true)
 
     promises:add(
-        world.sendEntityMessage(0, "warehouses:request", refresh),
+        world.sendEntityMessage("server", "warehouses:request", refresh),
         function(warehouses)
             populateWarehousesButtons(warehouses)
             locker:lock(false)
@@ -441,6 +441,7 @@ function createTooltip(screenPosition)
         end
     end
 end
+
 
 function uninit()
     self.socket:emit("transferRequestModal", "close")
