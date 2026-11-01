@@ -16,6 +16,8 @@ local CONSTANTS = {
     ANIMATION_SPEED = 2,
     ANIMATION_TARGET_WIDTH = 100,
     STRETCH_PANEL_WIDTH = 100,
+    PLAYER_QUERY_RADIUS = 50,
+    PLAYER_TRANSFER_MESSAGE = "irdenStorage:transferRequest",
     COMBOBOX_OFFSET = { 0, -79 },
     FORBIDDEN_FROM_STORAGE_NAMES = {
         "Повозка"
@@ -110,6 +112,37 @@ function WarehouseManager.buildNameMap(warehouses)
     local names = {}
     for k, v in pairs(warehouses) do
         names[tostring(k)] = v.name
+    end
+    return names
+end
+
+function WarehouseManager.findNearbyPlayers()
+    local names = {}
+    self.playerTargets = {}
+    local nearbyPlayers = world.entityQuery(world.entityPosition(player.id()), CONSTANTS.PLAYER_QUERY_RADIUS, {
+        includedTypes = { "player" },
+        order = "nearest"
+    })
+
+    for _, entityId in ipairs(nearbyPlayers) do
+        local name = world.entityName(entityId)
+        if entityId ~= player.id() and name and name ~= "" then
+            local playerKey = "player:" .. tostring(entityId)
+            names[playerKey] = "Игрок: " .. name
+            self.playerTargets[playerKey] = entityId
+        end
+    end
+
+    return names
+end
+
+function WarehouseManager.buildTargetNameMap()
+    local names = {}
+    for id, name in pairs(self.warehouseNames) do
+        names[id] = name
+    end
+    for id, name in pairs(self.playerNames) do
+        names[id] = name
     end
     return names
 end
@@ -268,6 +301,8 @@ function setupWarehouses(warehouses)
 
     self.fromWarehouseId = nil
     self.toWarehouseId = nil
+    self.toPlayerId = nil
+    self.playerNames = WarehouseManager.findNearbyPlayers()
 
     setupWarehouseComboboxes()
     setupSocketHandlers()
@@ -292,25 +327,40 @@ function setupWarehouseComboboxes()
                 return
             end
             local oldData = widget.getData(widgetName)
-            if oldData and oldData.warehouseId then
+            if oldData and oldData.targetType == "player" and oldData.playerKey then
+                self.playerNames[oldData.playerKey] = widget.getText(widgetName)
+            elseif oldData and oldData.warehouseId then
                 local oldName = widget.getText(widgetName)
                 if oldName and oldName ~= "" then
-                    self.warehouseNames[oldData.warehouseId] = oldName
+                    self.warehouseNames[tostring(oldData.warehouseId)] = oldName
                 end
             end
 
             WidgetHelper.setTextWithTooltip(widgetName, tostring(name))
-            WidgetHelper.mergeData(widgetName, { warehouseId = id })
-            self.warehouseNames[id] = nil
 
             if isSource then
+                WidgetHelper.mergeData(widgetName, { warehouseId = id, targetType = "storage" })
+                self.warehouseNames[tostring(id)] = nil
                 handleSourceWarehouseSelect(id)
+            elseif self.playerTargets[id] then
+                self.toWarehouseId = nil
+                self.toPlayerId = self.playerTargets[id]
+                WidgetHelper.mergeData(widgetName, {
+                    warehouseId = nil,
+                    targetType = "player",
+                    playerId = self.toPlayerId,
+                    playerKey = id
+                })
+                self.playerNames[id] = nil
             else
                 self.toWarehouseId = tostring(id)
+                self.toPlayerId = nil
+                WidgetHelper.mergeData(widgetName, { warehouseId = id, targetType = "storage", playerId = nil, playerKey = nil })
+                self.warehouseNames[tostring(id)] = nil
             end
 
             self.warehouseLeftSelectCombobox:updateValues(self.warehouseNames)
-            self.warehouseRightSelectCombobox:updateValues(self.warehouseNames)
+            self.warehouseRightSelectCombobox:updateValues(WarehouseManager.buildTargetNameMap())
             activateSwitchButton()
         end
     end
@@ -327,7 +377,7 @@ function setupWarehouseComboboxes()
 
     self.warehouseRightSelectCombobox = Combobox:bind(
             WIDGETS.RIGHT_WAREHOUSE_BTN,
-            self.warehouseNames,
+            WarehouseManager.buildTargetNameMap(),
             createWarehouseSelectHandler(WIDGETS.RIGHT_WAREHOUSE_BTN, false),
             comboboxConfig
     )
@@ -344,13 +394,17 @@ function handleSourceWarehouseSelect(id)
     updateItemSelector(self.warehouses[self.fromWarehouseId].items)
 
     -- Автоматический выбор целевого склада
-    if not self.toWarehouseId then
+    if not self.toWarehouseId and not self.toPlayerId then
         local isPublic = self.warehouses[self.fromWarehouseId].isPublic
         local targetWarehouse = WarehouseManager.findAlternative(self.fromWarehouseId, not isPublic)
 
         if targetWarehouse then
             self.toWarehouseId = targetWarehouse.id
             WidgetHelper.setTextWithTooltip(WIDGETS.RIGHT_WAREHOUSE_BTN, targetWarehouse.name)
+            WidgetHelper.mergeData(WIDGETS.RIGHT_WAREHOUSE_BTN, {
+                warehouseId = self.toWarehouseId,
+                targetType = "storage"
+            })
             self.warehouseNames[self.toWarehouseId] = nil
         end
     end
@@ -380,6 +434,10 @@ function setupSocketHandlers()
 end
 
 function switchWarehouse()
+    if self.toPlayerId then
+        return
+    end
+
     local oldFromName = widget.getText(WIDGETS.LEFT_WAREHOUSE_BTN)
     local oldToName = widget.getText(WIDGETS.RIGHT_WAREHOUSE_BTN)
     local oldFromId = self.fromWarehouseId
@@ -418,7 +476,7 @@ function switchWarehouse()
     WidgetHelper.mergeData(WIDGETS.RIGHT_WAREHOUSE_BTN, { warehouseId = self.toWarehouseId })
 
     self.warehouseLeftSelectCombobox:updateValues(self.warehouseNames)
-    self.warehouseRightSelectCombobox:updateValues(self.warehouseNames)
+    self.warehouseRightSelectCombobox:updateValues(WarehouseManager.buildTargetNameMap())
     self.warehouseLeftSelectCombobox:close()
     self.warehouseRightSelectCombobox:close()
 
@@ -430,7 +488,7 @@ function switchWarehouse()
 end
 
 function activateSwitchButton()
-    widget.setButtonEnabled(WIDGETS.SWITCH_BTN, self.fromWarehouseId ~= nil and self.toWarehouseId ~= nil)
+    widget.setButtonEnabled(WIDGETS.SWITCH_BTN, self.fromWarehouseId ~= nil and self.toWarehouseId ~= nil and self.toPlayerId == nil)
 end
 
 function updateItemSelector(items)
@@ -670,7 +728,7 @@ end
 function createRequestData()
     local transferRequest = TransferRequest.new()
     transferRequest:setSourceStorageId(tonumber(self.fromWarehouseId))
-    transferRequest:setRequestStorageId(tonumber(self.toWarehouseId))
+    transferRequest:setRequestStorageId(self.toWarehouseId and tonumber(self.toWarehouseId) or 0)
     transferRequest:setComment(widget.getText(WIDGETS.COMMENT_INPUT))
     transferRequest:setAutoAccept(widget.getChecked(WIDGETS.AUTO_ACCEPT_CHECKBOX) or false)
 
@@ -686,14 +744,62 @@ function createRequestData()
 end
 
 function submitRequest()
-    if not self.fromWarehouseId or not self.toWarehouseId then
+    if not self.fromWarehouseId or (not self.toWarehouseId and not self.toPlayerId) then
+        return
+    end
+    if #self.requestedItems == 0 then
+        chat.addMessage("^red;Добавьте хотя бы один предмет в запрос.^reset;")
         return
     end
 
     local requestData = createRequestData()
+    if #requestData:getRequestItemList() == 0 then
+        chat.addMessage("^red;Укажите количество хотя бы для одного предмета.^reset;")
+        return
+    end
 
     self.socket:emit("storageInterface", "transferRequestModal:lockInterface", true, { locked = true })
     locker:lock(true)
+
+    if self.toPlayerId then
+        local itemDetails = {}
+        for _, item in ipairs(self.requestedItems) do
+            local amount = self.itemAmountToRequest[item:getItemId()]
+            if amount then
+                table.insert(itemDetails, {
+                    item_id = item:getItemId(),
+                    item_name = item:getItemName(),
+                    item_icon = item:getItemIcon(),
+                    amount = amount
+                })
+            end
+        end
+
+        requestData:setAuthorUuid(player.uniqueId())
+
+        local playerRequest = {
+            transferRequest = requestData:serialize(),
+            items = itemDetails,
+            senderName = player.name()
+        }
+
+        promises:add(
+            world.sendEntityMessage(self.toPlayerId, CONSTANTS.PLAYER_TRANSFER_MESSAGE, playerRequest),
+            function()
+                self.socket:emit("storageInterface", "transferRequestModal:lockInterface", false, { locked = false })
+                locker:lock(false)
+                chat.addMessage("Запрос на передачу отправлен игроку " .. tostring(world.entityName(self.toPlayerId)) .. ".")
+                uninit()
+            end,
+            function(error)
+                self.socket:emit("storageInterface", "transferRequestModal:lockInterface", false, { locked = false })
+                locker:lock(false)
+                chat.addMessage("^red;Не удалось отправить запрос игроку:^reset; " .. tostring(error))
+                uninit()
+            end
+        )
+        return
+    end
 
     promises:add(
             world.sendEntityMessage("server", "warehouse:transfer_request", requestData:serialize()),
@@ -755,4 +861,3 @@ function uninit()
     self.socket:close()
     pane.dismiss()
 end
-

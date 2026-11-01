@@ -3,6 +3,7 @@
 ---@field target_storage_id number
 ---@field request_item_list TransferRequestItem[]
 ---@field request_character number -- Просто ставим 0, сервер сам подставит ID текущего персонажа
+---@field request_author_uuid string
 ---@field comment string
 ---@field autoAccept boolean
 TransferRequest = {}
@@ -18,6 +19,7 @@ function TransferRequest.new(data)
     instance.target_storage_id = data.target_storage_id or 0
     instance.request_item_list = data.request_item_list or {}
     instance.request_character = data.request_character or 0
+    instance.request_author_uuid = data.request_author_uuid or ""
     instance.comment = data.comment or ""
     instance.autoAccept = data.autoAccept or false
     return instance
@@ -64,6 +66,12 @@ function TransferRequest:setRequestStorageId(storageId)
     self.target_storage_id = storageId
 end
 
+--- Sets the UUID of the player who authored the request
+---@param authorUuid string
+function TransferRequest:setAuthorUuid(authorUuid)
+    self.request_author_uuid = authorUuid
+end
+
 --- Gets the source storage ID
 ---@return number
 function TransferRequest:getSourceStorageId()
@@ -98,6 +106,7 @@ function TransferRequest:serialize()
         target_storage_id = self.target_storage_id,
         request_item_list = self.request_item_list,
         request_character = self.request_character,
+        request_author_uuid = self.request_author_uuid,
         comment = self.comment,
         autoAccept = self.autoAccept
     }

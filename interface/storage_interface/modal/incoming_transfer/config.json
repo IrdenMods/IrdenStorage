@@ -1,0 +1,128 @@
+{
+  "scriptConfig": {},
+  "gui": {
+    "panefeature": {
+      "type": "panefeature",
+      "anchor": "BottomLeft",
+      "offset": [0, 0],
+      "positionLocked": false
+    },
+    "background": {
+      "zlevel": 0,
+      "type": "background",
+      "fileBody": "/interface/storage_interface/modal/transfer_request/body.png",
+      "fileHeader": "/interface/storage_interface/modal/transfer_request/header.png",
+      "fileFooter": "/interface/storage_interface/modal/transfer_request/footer.png"
+    },
+    "lbl_title": {
+      "type": "label",
+      "position": [113, 179],
+      "zlevel": 1,
+      "fontSize": 16,
+      "hAnchor": "mid",
+      "value": "Запрос предметов"
+    },
+    "lbl_sender": {
+      "type": "label",
+      "position": [8, 159],
+      "zlevel": 1,
+      "fontSize": 8,
+      "value": "От игрока"
+    },
+    "lbl_target": {
+      "type": "label",
+      "position": [8, 139],
+      "zlevel": 1,
+      "fontSize": 8,
+      "value": "Куда отправить:"
+    },
+    "btn_target_storage": {
+      "type": "button",
+      "position": [90, 135],
+      "size": [132, 16],
+      "zlevel": 1,
+      "base": "/interface/storage_interface/buttons/simple_button_long/button.png:base",
+      "hover": "/interface/storage_interface/buttons/simple_button_long/button.png:hover",
+      "pressed": "/interface/storage_interface/buttons/simple_button_long/button.png:selected",
+      "pressedOffset": [0, 0],
+      "callback": "comboboxClick",
+      "caption": "Выберите склад"
+    },
+    "sa_items": {
+      "type": "scrollArea",
+      "visible": true,
+      "rect": [4, 42, 222, 88],
+      "zlevel": 1,
+      "children": {
+        "list_items": {
+          "type": "list",
+          "callback": "null",
+          "columns": 1,
+          "fillDown": true,
+          "scissoring": true,
+          "schema": {
+            "spacing": [0, 0],
+            "memberSize": [220, 16],
+            "listTemplate": {
+              "lbl_item_name": {
+                "type": "label",
+                "position": [8, 3],
+                "zlevel": 2,
+                "fontSize": 8,
+                "value": "Предмет",
+                "wrapWidth": 174
+              },
+              "lbl_item_amount": {
+                "type": "label",
+                "position": [184, 3],
+                "zlevel": 2,
+                "fontSize": 8,
+                "hAnchor": "right",
+                "value": "x1"
+              }
+            }
+          }
+        }
+      }
+    },
+    "lbl_comment": {
+      "type": "label",
+      "position": [8, 28],
+      "zlevel": 1,
+      "fontSize": 8,
+      "wrapWidth": 205,
+      "value": ""
+    },
+    "close": {
+      "type": "button",
+      "base": "/interface/x.png",
+      "hover": "/interface/xhover.png",
+      "pressed": "/interface/xpress.png",
+      "pressedOffset": [0, 0],
+      "position": [214, 197],
+      "zlevel": 1
+    },
+    "btn_send": {
+      "type": "button",
+      "position": [146, 4],
+      "size": [80, 14],
+      "zlevel": 1,
+      "base": "/interface/storage_interface/buttons/simple_button_long/button.png:base",
+      "hover": "/interface/storage_interface/buttons/simple_button_long/button.png:hover",
+      "pressed": "/interface/storage_interface/buttons/simple_button_long/button.png:selected",
+      "caption": "Отправить запрос",
+      "pressedOffset": [0, 0],
+      "callback": "submitIncomingRequest"
+    }
+  },
+  "scripts": [
+    "/interface/storage_interface/modal/incoming_transfer/main.lua",
+    "/interface/storage_interface/combobox/combobox.class.lua"
+  ],
+  "scriptWidgetCallbacks": [
+    "submitIncomingRequest",
+    "comboboxSelect",
+    "comboboxClick",
+    "comboboxFilter"
+  ]
+}
