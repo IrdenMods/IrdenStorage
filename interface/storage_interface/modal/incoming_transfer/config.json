@@ -8,7 +8,6 @@
       "positionLocked": false
     },
     "background": {
-      "zlevel": 0,
       "type": "background",
       "fileBody": "/interface/storage_interface/modal/transfer_request/body.png",
       "fileHeader": "/interface/storage_interface/modal/transfer_request/header.png",
@@ -27,7 +26,7 @@
       "position": [8, 159],
       "zlevel": 1,
       "fontSize": 8,
-      "value": "От игрока"
+      "value": "От игрока:"
     },
     "lbl_target": {
       "type": "label",
@@ -39,7 +38,7 @@
     "btn_target_storage": {
       "type": "button",
       "position": [90, 135],
-      "size": [132, 16],
+      "size": [80, 15],
       "zlevel": 1,
       "base": "/interface/storage_interface/buttons/simple_button_long/button.png:base",
       "hover": "/interface/storage_interface/buttons/simple_button_long/button.png:hover",
@@ -51,7 +50,7 @@
     "sa_items": {
       "type": "scrollArea",
       "visible": true,
-      "rect": [4, 42, 222, 88],
+      "rect": [2, 36, 224, 93],
       "zlevel": 1,
       "children": {
         "list_items": {
@@ -81,7 +80,8 @@
                 "value": "x1"
               }
             }
-          }
+          },
+          "position": [0, 1]
         }
       }
     },
@@ -104,8 +104,8 @@
     },
     "btn_send": {
       "type": "button",
-      "position": [146, 4],
-      "size": [80, 14],
+      "position": [145, 0],
+      "size": [80, 15],
       "zlevel": 1,
       "base": "/interface/storage_interface/buttons/simple_button_long/button.png:base",
       "hover": "/interface/storage_interface/buttons/simple_button_long/button.png:hover",
