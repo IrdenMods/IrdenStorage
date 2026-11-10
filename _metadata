@@ -3,6 +3,6 @@
   "description": "Мод добавляет в игру управление складами Ирдена.",
   "friendlyName": "Склады Ирдена",
   "name": "IrdenStorage",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "requires" : ["EntityMessageSocket", "InterfaceLocker"]
 }

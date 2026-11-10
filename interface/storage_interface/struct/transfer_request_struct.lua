@@ -19,7 +19,7 @@ function TransferRequest.new(data)
     instance.target_storage_id = data.target_storage_id or 0
     instance.request_item_list = data.request_item_list or {}
     instance.request_character = data.request_character or 0
-    instance.request_author_uuid = data.request_author_uuid or ""
+    instance.request_author_uuid = data.request_author_uuid or nil
     instance.comment = data.comment or ""
     instance.autoAccept = data.autoAccept or false
     return instance
